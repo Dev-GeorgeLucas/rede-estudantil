@@ -1,0 +1,77 @@
+name: ifeed-pilot
+
+services:
+  web:
+    image: ifeed:${IFEED_RELEASE:?Set IFEED_RELEASE}
+    build:
+      context: ../..
+    command: ["pnpm", "start"]
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+    volumes:
+      - ../../.config/pilot/default.yml:/misskey/.config/default.yml:ro
+      - files:/misskey/files
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [private, outbound]
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ifeed
+      POSTGRES_USER: ifeed
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ifeed -d ifeed"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [private]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [private]
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      IFEED_DOMAIN: ${IFEED_DOMAIN:?Set IFEED_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - proxy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    networks: [outbound]
+
+volumes:
+  database:
+  redis:
+  files:
+  certificates:
+  proxy_config:
+
+networks:
+  private:
+    internal: true
+  outbound:

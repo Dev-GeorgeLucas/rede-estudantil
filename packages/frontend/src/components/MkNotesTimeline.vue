@@ -53,6 +53,7 @@ const props = withDefaults(defineProps<MkPaginationOptions & {
 	noGap?: boolean;
 }>(), {
 	autoLoad: true,
+	noGap: true,
 	direction: 'down',
 	pullToRefresh: true,
 	withControl: true,

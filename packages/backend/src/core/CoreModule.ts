@@ -56,6 +56,7 @@ import { RelayService } from './RelayService.js';
 import { RoleService } from './RoleService.js';
 import { S3Service } from './S3Service.js';
 import { SignupService } from './SignupService.js';
+import { InstitutionalInviteService } from './InstitutionalInviteService.js';
 import { WebAuthnService } from './WebAuthnService.js';
 import { UserBlockingService } from './UserBlockingService.js';
 import { CacheService } from './CacheService.js';
@@ -356,6 +357,7 @@ const $ApQuestionService: Provider = { provide: 'ApQuestionService', useExisting
 		RoleService,
 		S3Service,
 		SignupService,
+		InstitutionalInviteService,
 		WebAuthnService,
 		UserBlockingService,
 		CacheService,
@@ -659,6 +661,7 @@ const $ApQuestionService: Provider = { provide: 'ApQuestionService', useExisting
 		RoleService,
 		S3Service,
 		SignupService,
+		InstitutionalInviteService,
 		WebAuthnService,
 		UserBlockingService,
 		CacheService,

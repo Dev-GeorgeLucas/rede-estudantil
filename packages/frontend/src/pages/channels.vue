@@ -5,10 +5,12 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <PageWithHeader v-model:tab="tab" :actions="headerActions" :tabs="headerTabs" :swipable="true">
-	<div class="_spacer" style="--MI_SPACER-w: 1200px;">
+	<div class="_spacer _gaps" style="--MI_SPACER-w: 1000px;">
+		<MkInfo>{{ i18n.ts._community.discoveryHint }}</MkInfo>
 		<div v-if="tab === 'search'" :class="$style.searchRoot">
 			<div class="_gaps">
 				<MkInput v-model="searchQuery" :large="true" :autofocus="true" type="search" @enter="search">
+					<template #label>{{ i18n.ts.search }}</template>
 					<template #prefix><i class="ti ti-search"></i></template>
 				</MkInput>
 				<MkRadios
@@ -43,10 +45,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</MkPagination>
 		</div>
 		<div v-else-if="tab === 'following'">
-			<MkPagination v-slot="{items}" :paginator="followingPaginator">
-				<div :class="$style.root">
-					<MkChannelPreview v-for="channel in items" :key="channel.id" :channel="channel"/>
-				</div>
+			<MkPagination :paginator="followingPaginator">
+				<template #empty><MkInfo>{{ i18n.ts._community.emptyFollowing }}</MkInfo></template>
+				<template #default="{items}">
+					<div :class="$style.root">
+						<MkChannelPreview v-for="channel in items" :key="channel.id" :channel="channel"/>
+					</div>
+				</template>
 			</MkPagination>
 		</div>
 		<div v-else-if="tab === 'owned'" class="_gaps">
@@ -62,21 +67,20 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, markRaw, onMounted, ref, shallowRef } from 'vue';
+import { computed, markRaw, onActivated, onDeactivated, onMounted, ref, shallowRef, watch } from 'vue';
 import MkChannelPreview from '@/components/MkChannelPreview.vue';
 import MkChannelList from '@/components/MkChannelList.vue';
 import MkPagination from '@/components/MkPagination.vue';
+import MkInfo from '@/components/MkInfo.vue';
 import MkInput from '@/components/MkInput.vue';
 import MkRadios from '@/components/MkRadios.vue';
 import MkButton from '@/components/MkButton.vue';
 import MkFoldableSection from '@/components/MkFoldableSection.vue';
 import { definePage } from '@/page.js';
 import { i18n } from '@/i18n.js';
-import { useRouter } from '@/router.js';
 import { Paginator } from '@/utility/paginator.js';
 import { $i } from '@/i.js';
-
-const router = useRouter();
+import { useGlobalEvent } from '@/events.js';
 
 type SearchType = 'nameAndDescription' | 'nameOnly';
 
@@ -86,7 +90,7 @@ const props = defineProps<{
 }>();
 
 const key = ref('');
-const tab = ref('featured');
+const tab = ref($i ? 'following' : 'featured');
 const searchQuery = ref('');
 const searchType = ref<SearchType>('nameAndDescription');
 const channelPaginator = shallowRef();
@@ -111,10 +115,27 @@ const ownedPaginator = markRaw(new Paginator('channels/owned', {
 	limit: 10,
 }));
 
+let active = true;
+let participationChanged = false;
+
+function refreshParticipation() {
+	if (!$i || !active || tab.value !== 'following' || !participationChanged) return;
+	participationChanged = false;
+	void followingPaginator.reload();
+}
+
+useGlobalEvent('channelParticipationChanged', () => {
+	participationChanged = true;
+	refreshParticipation();
+});
+onDeactivated(() => { active = false; });
+onActivated(() => { active = true; refreshParticipation(); });
+watch(tab, refreshParticipation);
+
 async function search() {
 	const query = searchQuery.value.toString().trim();
 
-	if (query == null) return;
+	if (!query) return;
 
 	const type = searchType.value.toString().trim();
 
@@ -126,7 +147,7 @@ async function search() {
 	channelPaginator.value = markRaw(new Paginator('channels/search', {
 		limit: 10,
 		params: {
-			query: searchQuery.value,
+			query,
 			type: type,
 		},
 	}));
@@ -136,31 +157,19 @@ async function search() {
 
 const headerActions = computed(() => []);
 
-const headerTabs = computed(() => [{
-	key: 'search',
-	title: i18n.ts.search,
-	icon: 'ti ti-search',
-}, {
-	key: 'featured',
-	title: i18n.ts._channel.featured,
-	icon: 'ti ti-comet',
-}, {
-	key: 'favorites',
-	title: i18n.ts.favorites,
-	icon: 'ti ti-star',
-}, {
-	key: 'following',
-	title: i18n.ts._channel.following,
-	icon: 'ti ti-eye',
-}, {
-	key: 'owned',
-	title: i18n.ts._channel.owned,
-	icon: 'ti ti-edit',
-}]);
+const headerTabs = computed(() => [
+	...($i ? [{ key: 'following', title: i18n.ts._community.mine, icon: 'ti ti-users' }] : []),
+	{ key: 'featured', title: i18n.ts._community.discover, icon: 'ti ti-compass' },
+	{ key: 'search', title: i18n.ts.search, icon: 'ti ti-search' },
+	...($i ? [
+		{ key: 'favorites', title: i18n.ts.favorites, icon: 'ti ti-star' },
+		{ key: 'owned', title: i18n.ts._community.managed, icon: 'ti ti-edit' },
+	] : []),
+]);
 
 definePage(() => ({
 	title: i18n.ts.channel,
-	icon: 'ti ti-device-tv',
+	icon: 'ti ti-users',
 }));
 </script>
 
@@ -173,7 +182,7 @@ definePage(() => ({
 
 .root {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
 	gap: var(--MI-margin);
 }
 </style>

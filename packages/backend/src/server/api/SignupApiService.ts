@@ -16,8 +16,10 @@ import { UserEntityService } from '@/core/entities/UserEntityService.js';
 import { EmailService } from '@/core/EmailService.js';
 import { MiLocalUser } from '@/models/User.js';
 import { FastifyReplyError } from '@/misc/fastify-reply-error.js';
+import { escapeHtml } from '@/misc/escape-html.js';
 import { bindThis } from '@/decorators.js';
 import { L_CHARS, secureRndstr } from '@/misc/secure-rndstr.js';
+import { isAllowedSignupEmail, isSignupConfirmationCode, normalizeInstitutionalEmail } from '@/misc/institutional-signup.js';
 import { SigninService } from './SigninService.js';
 import type { FindOptionsWhere } from 'typeorm';
 import type { FastifyRequest, FastifyReply } from 'fastify';
@@ -113,9 +115,18 @@ export class SignupApiService {
 		const password = body['password'];
 		const host: string | null = process.env.NODE_ENV === 'test' ? (body['host'] ?? null) : null;
 		const invitationCode = body['invitationCode'];
-		const emailAddress = body['emailAddress'];
+		let emailAddress = body['emailAddress'];
+		let ticket: MiRegistrationTicket | null = null;
+		if (invitationCode && typeof invitationCode === 'string') ticket = await this.registrationTicketsRepository.findOneBy({ code: invitationCode });
+		const institutional = this.meta.institutionalSignupEnabled || ticket?.recipientEmail != null;
+		const emailRequired = this.meta.emailRequiredForSignup || institutional;
+		if (institutional) {
+			if (!emailAddress || !ticket?.recipientEmail || !isAllowedSignupEmail(emailAddress, this.meta.signupEmailDomains) || !this.meta.enableEmail) throw new FastifyReplyError(400, 'INVALID_INSTITUTIONAL_INVITATION');
+			emailAddress = normalizeInstitutionalEmail(emailAddress);
+			if (ticket.recipientEmail !== emailAddress || ticket.usedById || ticket.revokedAt || !ticket.expiresAt || ticket.expiresAt <= new Date()) throw new FastifyReplyError(400, 'INVALID_INSTITUTIONAL_INVITATION');
+		}
 
-		if (this.meta.emailRequiredForSignup) {
+		if (emailRequired) {
 			if (emailAddress == null || typeof emailAddress !== 'string') {
 				reply.code(400);
 				return;
@@ -128,10 +139,8 @@ export class SignupApiService {
 			}
 		}
 
-		let ticket: MiRegistrationTicket | null = null;
-
 		// テスト時はこの機構は障害となるため無効にする
-		if (process.env.NODE_ENV !== 'test' && this.meta.disableRegistration) {
+		if (institutional || (process.env.NODE_ENV !== 'test' && this.meta.disableRegistration)) {
 			if (invitationCode == null || typeof invitationCode !== 'string') {
 				reply.code(400);
 				return;
@@ -154,7 +163,7 @@ export class SignupApiService {
 			}
 
 			// メアド認証が有効の場合
-			if (this.meta.emailRequiredForSignup) {
+			if (emailRequired) {
 				// メアド認証済みならエラー
 				if (ticket.usedBy) {
 					reply.code(400);
@@ -172,7 +181,8 @@ export class SignupApiService {
 			}
 		}
 
-		if (this.meta.emailRequiredForSignup) {
+		if (emailRequired) {
+			if (!this.userEntityService.validateLocalUsername(username) || !this.userEntityService.validatePassword(password)) throw new FastifyReplyError(400, 'INVALID_CREDENTIALS');
 			if (await this.usersRepository.exists({ where: { usernameLower: username.toLowerCase(), host: IsNull() } })) {
 				throw new FastifyReplyError(400, 'DUPLICATED_USERNAME');
 			}
@@ -205,22 +215,34 @@ export class SignupApiService {
 					email: emailAddress!,
 					username: username,
 					password: hash,
+					institutional,
 				});
 
 				const link = `${this.config.url}/signup-complete/${code}`;
-
-				this.emailService.sendEmail(emailAddress!, 'Signup',
-					`To complete signup, please click this link:<br><a href="${link}">${link}</a>`,
-					`To complete signup, please click this link: ${link}`);
 
 				if (ticket) {
 					await this.registrationTicketsRepository.update(ticket.id, {
 						pendingUserId: pendingUser.id,
 					});
 				}
+
+				try {
+					const subject = institutional ? 'IFEED — confirme seu cadastro' : 'Signup';
+					const instruction = institutional
+						? 'Para concluir seu cadastro na IFEED, abra o link em até 30 minutos.'
+						: 'To complete signup, please click this link:';
+					const safeLink = escapeHtml(link);
+					await this.emailService.sendEmail(emailAddress!, subject,
+						`${instruction}<br><a href="${safeLink}">${safeLink}</a>`,
+						`${instruction} ${link}`, { redactErrors: institutional });
+				} catch (error) {
+					await this.userPendingsRepository.delete(pendingUser.id);
+					throw error;
+				}
 			} catch (err) {
 				// 確保したコードが無駄に消費されたままになるのを防ぐ
 				if (ticket) await this.releaseRegistrationTicket(ticket);
+				if (institutional) throw new FastifyReplyError(503, 'SIGNUP_EMAIL_FAILED');
 				throw err;
 			}
 
@@ -274,7 +296,7 @@ export class SignupApiService {
 		];
 
 		// メアド認証が有効の場合、認証されないままメール送信から30分経過したコードは再び使用できる
-		if (this.meta.emailRequiredForSignup) {
+		if (this.meta.emailRequiredForSignup || ticket.recipientEmail != null) {
 			where.push({
 				id: ticket.id,
 				usedById: IsNull(),
@@ -307,12 +329,20 @@ export class SignupApiService {
 
 	@bindThis
 	public async signupPending(request: FastifyRequest<{ Body: { code: string; } }>, reply: FastifyReply) {
-		const body = request.body;
-
-		const code = body['code'];
+		const code = request.body?.code;
+		if (!isSignupConfirmationCode(code)) throw new FastifyReplyError(400, 'INVALID_CONFIRMATION_CODE');
 
 		try {
 			const pendingUser = await this.userPendingsRepository.findOneByOrFail({ code });
+			if (this.meta.institutionalSignupEnabled && !pendingUser.institutional) throw new FastifyReplyError(400, 'INVALID_INSTITUTIONAL_INVITATION');
+			if (pendingUser.institutional) {
+				const { account } = await this.signupService.signup({
+					username: pendingUser.username,
+					passwordHash: pendingUser.password,
+					institutionalPending: { id: pendingUser.id, code },
+				});
+				return this.signinService.signin(request, reply, account as MiLocalUser);
+			}
 
 			if (this.idService.parse(pendingUser.id).date.getTime() + (1000 * 60 * 30) < Date.now()) {
 				throw new FastifyReplyError(400, 'EXPIRED');

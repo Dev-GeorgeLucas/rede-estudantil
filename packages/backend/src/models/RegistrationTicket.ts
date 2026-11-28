@@ -8,6 +8,7 @@ import { id } from './util/id.js';
 import { MiUser } from './User.js';
 
 @Entity('registration_ticket')
+@Index('IDX_registration_ticket_active_recipient', ['recipientEmail'], { unique: true, where: '"recipientEmail" IS NOT NULL AND "usedById" IS NULL AND "revokedAt" IS NULL' })
 export class MiRegistrationTicket {
 	@PrimaryColumn(id())
 	public id: string;
@@ -59,4 +60,19 @@ export class MiRegistrationTicket {
 		nullable: true,
 	})
 	public pendingUserId: string | null;
+
+	@Column('varchar', { length: 128, nullable: true })
+	public recipientEmail: string | null;
+
+	@Column('varchar', { length: 16, nullable: true })
+	public deliveryStatus: 'pending' | 'sending' | 'sent' | 'failed' | null;
+
+	@Column('timestamp with time zone', { nullable: true })
+	public deliveryAttemptAt: Date | null;
+
+	@Column('timestamp with time zone', { nullable: true })
+	public sentAt: Date | null;
+
+	@Column('timestamp with time zone', { nullable: true })
+	public revokedAt: Date | null;
 }

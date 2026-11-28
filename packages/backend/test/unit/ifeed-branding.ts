@@ -8,6 +8,7 @@ import { describe, expect, test } from 'vitest';
 import sharp from 'sharp';
 import { brandAssets, buildManifest } from '@/server/web/branding.js';
 import { Layout } from '@/server/web/views/base.js';
+import { BaseEmbed } from '@/server/web/views/base-embed.js';
 import { Splash } from '@/server/web/views/_splash.js';
 import type { CommonData } from '@/server/web/views/_.js';
 
@@ -44,6 +45,11 @@ describe('IFEED web identity', () => {
 		expect(html).toContain('/manifest.json?v=ifeed-v1');
 		expect(String(Layout({ ...props, icon: '/custom-icon.png', appleTouchIcon: '/custom-apple.png' }))).toContain('/custom-apple.png');
 		expect(String(Splash({ icon: '/custom-icon.png' }))).toContain('/custom-icon.png');
+	});
+
+	test('main and embed HTML provide Portuguese as the shared initial language', () => {
+		const props = { config: { url: 'http://127.0.0.1' }, instanceName: 'IFEED', instanceUrl: 'http://127.0.0.1', version: 'test', langs: ['pt-BR'] } as unknown as CommonData;
+		for (const render of [Layout, BaseEmbed]) expect(String(render(props))).toContain('<html lang="pt-BR">');
 	});
 
 	test('favicon contains independently decodable PNG frames for small and high-density browser tabs', async () => {

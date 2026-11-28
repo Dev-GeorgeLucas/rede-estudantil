@@ -3,6 +3,15 @@
 .travis
 .vscode
 .config
+# Local credentials and coding-tool state must not enter the image build context.
+.aws/
+.codex/
+.claude/
+.agents/
+.env
+.env.*
+**/.env
+**/.env.*
 Dockerfile
 build/
 built/

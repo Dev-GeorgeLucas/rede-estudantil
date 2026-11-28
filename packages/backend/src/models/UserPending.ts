@@ -31,4 +31,7 @@ export class MiUserPending {
 		length: 128,
 	})
 	public password: string;
+
+	@Column('boolean', { default: false })
+	public institutional: boolean;
 }

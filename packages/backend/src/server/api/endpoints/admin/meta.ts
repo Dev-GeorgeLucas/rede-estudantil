@@ -22,6 +22,8 @@ export const meta = {
 		type: 'object',
 		optional: false, nullable: false,
 		properties: {
+			institutionalSignupEnabled: { type: 'boolean', optional: false, nullable: false },
+			signupEmailDomains: { type: 'array', optional: false, nullable: false, items: { type: 'string', optional: false, nullable: false } },
 			cacheRemoteFiles: {
 				type: 'boolean',
 				optional: false, nullable: false,
@@ -664,6 +666,8 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				privacyPolicyUrl: instance.privacyPolicyUrl,
 				inquiryUrl: instance.inquiryUrl,
 				disableRegistration: instance.disableRegistration,
+				institutionalSignupEnabled: instance.institutionalSignupEnabled,
+				signupEmailDomains: instance.signupEmailDomains,
 				emailRequiredForSignup: instance.emailRequiredForSignup,
 				enableHcaptcha: instance.enableHcaptcha,
 				hcaptchaSiteKey: instance.hcaptchaSiteKey,

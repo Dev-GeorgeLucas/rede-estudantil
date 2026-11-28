@@ -117,6 +117,7 @@ export const moderationLogTypes = [
 	'forwardAbuseReport',
 	'updateAbuseReportNote',
 	'createInvitation',
+	'institutionalInvitation',
 	'createAd',
 	'updateAd',
 	'deleteAd',
@@ -310,6 +311,10 @@ export type ModerationLogPayloads = {
 	};
 	createInvitation: {
 		invitations: any[];
+	};
+	institutionalInvitation: {
+		invitationId: string;
+		action: 'created' | 'revoked';
 	};
 	createAd: {
 		adId: string;

@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+export const defaultLanguage = 'pt-BR';
+
 export const languages = [
 	'ar-SA',
 	'ca-ES',

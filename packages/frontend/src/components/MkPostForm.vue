@@ -14,38 +14,40 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<header :class="$style.header">
 		<div :class="$style.headerLeft">
 			<button v-if="!fixed" :class="$style.cancel" class="_button" @click="cancel"><i class="ti ti-x"></i></button>
-			<button ref="accountMenuEl" v-click-anime v-tooltip="i18n.ts.account" class="_button" @click="openAccountMenu">
+			<button v-if="!conversation" ref="accountMenuEl" v-click-anime v-tooltip="i18n.ts.account" :aria-label="i18n.ts.account" class="_button" @click="openAccountMenu">
 				<img :class="$style.avatar" :src="(postAccount ?? $i).avatarUrl" style="border-radius: 100%;"/>
 			</button>
 		</div>
-		<div :class="$style.headerRight">
-			<template v-if="!(targetChannel != null && fixed)">
-				<button v-if="targetChannel == null" ref="visibilityButton" v-tooltip="i18n.ts.visibility" :class="['_button', $style.headerRightItem, $style.visibility]" @click="setVisibility">
-					<span v-if="visibility === 'public'"><i class="ti ti-world"></i></span>
-					<span v-if="visibility === 'home'"><i class="ti ti-home"></i></span>
-					<span v-if="visibility === 'followers'"><i class="ti ti-lock"></i></span>
-					<span v-if="visibility === 'specified'"><i class="ti ti-mail"></i></span>
-					<span :class="$style.headerRightButtonText">{{ i18n.ts._visibility[visibility] }}</span>
+		<Teleport :to="footerEl ?? 'body'" :disabled="!conversation || !footerEl">
+			<div :class="$style.headerRight">
+				<template v-if="!(targetChannel != null && fixed)">
+					<button v-if="targetChannel == null" ref="visibilityButton" v-tooltip="i18n.ts.visibility" :aria-label="i18n.ts._visibility[visibility]" :class="['_button', $style.headerRightItem, $style.visibility]" @click="setVisibility">
+						<span v-if="visibility === 'public'"><i class="ti ti-world"></i></span>
+						<span v-if="visibility === 'home'"><i class="ti ti-home"></i></span>
+						<span v-if="visibility === 'followers'"><i class="ti ti-lock"></i></span>
+						<span v-if="visibility === 'specified'"><i class="ti ti-mail"></i></span>
+						<span :class="$style.headerRightButtonText">{{ i18n.ts._visibility[visibility] }}</span>
+					</button>
+					<button v-else class="_button" :class="[$style.headerRightItem, $style.visibility]" disabled>
+						<span><i class="ti ti-device-tv"></i></span>
+						<span :class="$style.headerRightButtonText">{{ targetChannel.name }}</span>
+					</button>
+				</template>
+				<button v-if="iAmModerator && visibility !== 'specified'" v-tooltip="i18n.ts._visibility.disableFederation" :aria-label="i18n.ts._visibility.disableFederation" class="_button" :class="[$style.headerRightItem, { [$style.danger]: localOnly }]" :disabled="targetChannel != null" @click="toggleLocalOnly">
+					<span v-if="!localOnly"><i class="ti ti-rocket"></i></span>
+					<span v-else><i class="ti ti-rocket-off"></i></span>
 				</button>
-				<button v-else class="_button" :class="[$style.headerRightItem, $style.visibility]" disabled>
-					<span><i class="ti ti-device-tv"></i></span>
-					<span :class="$style.headerRightButtonText">{{ targetChannel.name }}</span>
+				<button ref="otherSettingsButton" v-tooltip="i18n.ts.other" :aria-label="i18n.ts.other" class="_button" :class="$style.headerRightItem" @click="showOtherSettings"><i class="ti ti-dots"></i></button>
+				<button ref="submitButtonEl" v-click-anime class="_button" :class="$style.submit" :disabled="!canPost" data-testid="post-form-submit" @click="post">
+					<div :class="$style.submitInner">
+						<template v-if="posted"></template>
+						<template v-else-if="posting"><MkEllipsis/></template>
+						<template v-else>{{ submitText }}</template>
+						<i style="margin-left: 6px;" :class="submitIcon"></i>
+					</div>
 				</button>
-			</template>
-			<button v-if="iAmModerator && visibility !== 'specified'" v-tooltip="i18n.ts._visibility.disableFederation" class="_button" :class="[$style.headerRightItem, { [$style.danger]: localOnly }]" :disabled="targetChannel != null" @click="toggleLocalOnly">
-				<span v-if="!localOnly"><i class="ti ti-rocket"></i></span>
-				<span v-else><i class="ti ti-rocket-off"></i></span>
-			</button>
-			<button ref="otherSettingsButton" v-tooltip="i18n.ts.other" class="_button" :class="$style.headerRightItem" @click="showOtherSettings"><i class="ti ti-dots"></i></button>
-			<button ref="submitButtonEl" v-click-anime class="_button" :class="$style.submit" :disabled="!canPost" data-testid="post-form-submit" @click="post">
-				<div :class="$style.submitInner">
-					<template v-if="posted"></template>
-					<template v-else-if="posting"><MkEllipsis/></template>
-					<template v-else>{{ submitText }}</template>
-					<i style="margin-left: 6px;" :class="submitIcon"></i>
-				</div>
-			</button>
-		</div>
+			</div>
+		</Teleport>
 	</header>
 	<div v-if="replyTargetNote && conversation" :class="$style.replyDestination"><MkA :to="`/notes/${replyTargetNote.id}`">{{ i18n.tsx._drafts.replyTo({ user: '@' + replyTargetNote.user.username }) }}</MkA></div>
 	<MkNoteSimple v-else-if="replyTargetNote" :class="$style.targetNote" :note="replyTargetNote"/>
@@ -78,6 +80,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 	</div>
 	<div :class="[$style.textOuter, { [$style.withCw]: useCw }]">
 		<div v-if="targetChannel" :class="$style.colorBar" :style="{ background: targetChannel.color }"></div>
+		<button v-if="conversation" ref="accountMenuEl" v-click-anime v-tooltip="i18n.ts.account" :aria-label="i18n.ts.account" class="_button" :class="$style.replyAvatar" @click="openAccountMenu">
+			<img :class="$style.avatar" :src="(postAccount ?? $i).avatarUrl" alt=""/>
+		</button>
 		<textarea ref="textareaEl" v-model="text" :class="[$style.text]" :disabled="posting || posted" :readonly="textAreaReadOnly" :placeholder="placeholder" data-testid="post-form-text" @keydown="onKeydown" @keyup="onKeyup" @paste="onPaste" @compositionupdate="onCompositionUpdate" @compositionend="onCompositionEnd"></textarea>
 		<div v-if="maxTextLength - textLength < 100" :class="['_acrylic', $style.textCount, { [$style.textOver]: textLength > maxTextLength }]">{{ maxTextLength - textLength }}</div>
 	</div>
@@ -1520,10 +1525,30 @@ defineExpose({
 	color: var(--MI_THEME-fgTransparentWeak);
 }
 
+.replyAvatar {
+	position: absolute;
+	top: 2px;
+	left: 16px;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	img { border-radius: inherit; }
+	&:focus-visible { outline: 2px solid var(--MI_THEME-accent); outline-offset: 2px; }
+}
+
 .conversation {
-	.header { flex-wrap: wrap; }
-	.headerRight { flex-wrap: wrap; overflow: visible; }
-	.text { min-height: 80px; }
+	padding-top: 16px;
+	.avatar { width: 40px; height: 40px; }
+	.submit { border-radius: 999px; margin: 0; }
+	.replyDestination { padding: 0 16px 10px 68px; }
+	.cw, .hashtags, .text { padding-inline: 68px 16px; }
+	.header { min-height: 0; }
+	.headerLeft { flex: none; padding: 0; }
+	.headerRight { flex-wrap: wrap; overflow: visible; gap: 4px; padding: 0; }
+	.text { min-height: 64px; padding-top: 6px; }
+	.footer { padding: 12px 16px 16px 60px; align-items: center; flex-wrap: wrap; gap: 8px; }
+	.footerLeft { min-width: min(200px, 100%); }
+	.footerRight { margin-left: 0; }
 }
 
 //#region header

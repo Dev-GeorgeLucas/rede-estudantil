@@ -39,7 +39,7 @@ export class EmailService {
 	}
 
 	@bindThis
-	public async sendEmail(to: string, subject: string, html: string, text: string) {
+	public async sendEmail(to: string, subject: string, html: string, text: string, options?: { redactErrors?: boolean }) {
 		if (!this.meta.enableEmail) return;
 
 		const iconUrl = `${this.config.url}/static-assets/mi-white.png`;
@@ -158,7 +158,7 @@ export class EmailService {
 
 			this.logger.info(`Message sent: ${info.messageId}`);
 		} catch (err) {
-			this.logger.error(err as Error);
+			this.logger.error(options?.redactErrors ? 'Email delivery failed.' : err as Error);
 			throw err;
 		}
 	}

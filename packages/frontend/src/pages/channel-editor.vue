@@ -12,7 +12,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 			</MkInput>
 
 			<MkTextarea v-model="description" mfmAutocomplete :mfmPreview="true">
-				<template #label>{{ i18n.ts.description }}</template>
+				<template #label>{{ i18n.ts._community.aboutAndRules }}</template>
+				<template #caption>{{ i18n.ts._community.rulesHelp }}</template>
 			</MkTextarea>
 
 			<MkColorInput v-model="color">

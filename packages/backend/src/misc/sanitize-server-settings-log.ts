@@ -18,6 +18,8 @@ const metaFields = {
 	maintainerName: 'changedOnly',
 	maintainerEmail: 'changedOnly',
 	disableRegistration: 'boolean',
+	institutionalSignupEnabled: 'boolean',
+	signupEmailDomains: 'changedOnly',
 	langs: 'changedOnly',
 	pinnedUsers: 'changedOnly',
 	hiddenTags: 'changedOnly',

@@ -9,6 +9,7 @@ import { onBeforeUnmount, shallowReactive } from 'vue';
 
 type Events = {
 	accountChanging: () => void;
+	channelParticipationChanged: () => void;
 	moderationAccessDenied: () => void;
 	abuseReportResolved: () => void;
 	noteReviewResolved: () => void;

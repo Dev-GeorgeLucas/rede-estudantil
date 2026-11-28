@@ -44,10 +44,10 @@ export const Default = {
 	async play({ canvasElement }) {
 		const canvas = within(canvasElement);
 		const buttonElement = canvas.getByRole<HTMLButtonElement>('button');
-		await expect(buttonElement).toHaveTextContent(i18n.ts.follow);
+		await expect(buttonElement).toHaveTextContent(i18n.ts._community.join);
 		await userEvent.click(buttonElement);
 		await sleep(1000);
-		await expect(buttonElement).toHaveTextContent(i18n.ts.unfollow);
+		await expect(buttonElement).toHaveTextContent(i18n.ts._community.leave);
 		await userEvent.click(buttonElement);
 	},
 	parameters: {

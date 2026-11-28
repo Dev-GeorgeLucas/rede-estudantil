@@ -12,6 +12,7 @@ import { MetaService } from '@/core/MetaService.js';
 import { ApiError } from '@/server/api/error.js';
 import { MAX_REVIEW_WORDS, MAX_REVIEW_WORD_LENGTH, normalizeReviewWords } from '@/misc/note-review.js';
 import { sanitizeServerSettingsLog } from '@/misc/sanitize-server-settings-log.js';
+import { normalizeSignupDomains } from '@/misc/institutional-signup.js';
 
 export const meta = {
 	tags: ['admin'],
@@ -20,6 +21,7 @@ export const meta = {
 	requireAdmin: true,
 	kind: 'write:admin:meta',
 	errors: {
+		invalidSignupDomains: { message: 'Invalid signup domains or email delivery disabled.', code: 'INVALID_SIGNUP_DOMAINS', id: '603903bc-c543-42a5-94f0-5c43a3b670f5' },
 		invalidReviewWords: { message: 'Invalid literal review words.', code: 'INVALID_REVIEW_WORDS', id: '072638b3-df37-4dbd-844e-d5419eab1a2d' },
 	},
 } as const;
@@ -27,6 +29,8 @@ export const meta = {
 export const paramDef = {
 	type: 'object',
 	properties: {
+		institutionalSignupEnabled: { type: 'boolean' },
+		signupEmailDomains: { type: 'array', maxItems: 20, items: { type: 'string', maxLength: 253 } },
 		disableRegistration: { type: 'boolean', nullable: true },
 		pinnedUsers: {
 			type: 'array', nullable: true, items: {
@@ -253,6 +257,13 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 	) {
 		super(meta, paramDef, async (ps, me) => {
 			const set = {} as Partial<MiMeta>;
+
+			if (ps.signupEmailDomains !== undefined) {
+				try { set.signupEmailDomains = normalizeSignupDomains(ps.signupEmailDomains); } catch { throw new ApiError(meta.errors.invalidSignupDomains); }
+			}
+			if (ps.institutionalSignupEnabled !== undefined) set.institutionalSignupEnabled = ps.institutionalSignupEnabled;
+			if ((set.institutionalSignupEnabled ?? this.serverSettings.institutionalSignupEnabled) &&
+				(!(set.signupEmailDomains ?? this.serverSettings.signupEmailDomains).length || !(ps.enableEmail ?? this.serverSettings.enableEmail))) throw new ApiError(meta.errors.invalidSignupDomains);
 
 			if (typeof ps.disableRegistration === 'boolean') {
 				set.disableRegistration = ps.disableRegistration;

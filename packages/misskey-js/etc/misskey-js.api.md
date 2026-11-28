@@ -254,6 +254,30 @@ type AdminInviteCreateRequest = operations['admin___invite___create']['requestBo
 type AdminInviteCreateResponse = operations['admin___invite___create']['responses']['200']['content']['application/json'];
 
 // @public (undocumented)
+type AdminInviteInstitutionalCreateRequest = operations['admin___invite___institutional-create']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type AdminInviteInstitutionalCreateResponse = operations['admin___invite___institutional-create']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type AdminInviteInstitutionalListRequest = operations['admin___invite___institutional-list']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type AdminInviteInstitutionalListResponse = operations['admin___invite___institutional-list']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type AdminInviteInstitutionalRevokeRequest = operations['admin___invite___institutional-revoke']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type AdminInviteInstitutionalRevokeResponse = operations['admin___invite___institutional-revoke']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type AdminInviteInstitutionalSendRequest = operations['admin___invite___institutional-send']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type AdminInviteInstitutionalSendResponse = operations['admin___invite___institutional-send']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
 type AdminInviteListRequest = operations['admin___invite___list']['requestBody']['content']['application/json'];
 
 // @public (undocumented)
@@ -1621,6 +1645,14 @@ declare namespace entities {
         AdminGetUserIpsResponse,
         AdminInviteCreateRequest,
         AdminInviteCreateResponse,
+        AdminInviteInstitutionalCreateRequest,
+        AdminInviteInstitutionalCreateResponse,
+        AdminInviteInstitutionalListRequest,
+        AdminInviteInstitutionalListResponse,
+        AdminInviteInstitutionalRevokeRequest,
+        AdminInviteInstitutionalRevokeResponse,
+        AdminInviteInstitutionalSendRequest,
+        AdminInviteInstitutionalSendResponse,
         AdminInviteListRequest,
         AdminInviteListResponse,
         AdminMetaResponse,
@@ -2920,7 +2952,7 @@ type ModerationLog = {
 }[keyof ModerationLogPayloads]);
 
 // @public (undocumented)
-export const moderationLogTypes: readonly ["updateServerSettings", "suspend", "unsuspend", "updateUserNote", "addCustomEmoji", "updateCustomEmoji", "deleteCustomEmoji", "assignRole", "unassignRole", "createRole", "updateRole", "deleteRole", "clearQueue", "promoteQueue", "deleteDriveFile", "deleteNote", "createGlobalAnnouncement", "createUserAnnouncement", "updateGlobalAnnouncement", "updateUserAnnouncement", "deleteGlobalAnnouncement", "deleteUserAnnouncement", "resetPassword", "suspendRemoteInstance", "unsuspendRemoteInstance", "updateRemoteInstanceNote", "markSensitiveDriveFile", "unmarkSensitiveDriveFile", "resolveAbuseReport", "resolveNoteReview", "forwardAbuseReport", "updateAbuseReportNote", "createInvitation", "createAd", "updateAd", "deleteAd", "createAvatarDecoration", "updateAvatarDecoration", "deleteAvatarDecoration", "unsetMfa", "unsetUserAvatar", "unsetUserBanner", "createSystemWebhook", "updateSystemWebhook", "deleteSystemWebhook", "createAbuseReportNotificationRecipient", "updateAbuseReportNotificationRecipient", "deleteAbuseReportNotificationRecipient", "deleteAccount", "deletePage", "deleteFlash", "deleteGalleryPost", "deleteChatRoom", "updateProxyAccountDescription"];
+export const moderationLogTypes: readonly ["updateServerSettings", "suspend", "unsuspend", "updateUserNote", "addCustomEmoji", "updateCustomEmoji", "deleteCustomEmoji", "assignRole", "unassignRole", "createRole", "updateRole", "deleteRole", "clearQueue", "promoteQueue", "deleteDriveFile", "deleteNote", "createGlobalAnnouncement", "createUserAnnouncement", "updateGlobalAnnouncement", "updateUserAnnouncement", "deleteGlobalAnnouncement", "deleteUserAnnouncement", "resetPassword", "suspendRemoteInstance", "unsuspendRemoteInstance", "updateRemoteInstanceNote", "markSensitiveDriveFile", "unmarkSensitiveDriveFile", "resolveAbuseReport", "resolveNoteReview", "forwardAbuseReport", "updateAbuseReportNote", "createInvitation", "institutionalInvitation", "createAd", "updateAd", "deleteAd", "createAvatarDecoration", "updateAvatarDecoration", "deleteAvatarDecoration", "unsetMfa", "unsetUserAvatar", "unsetUserBanner", "createSystemWebhook", "updateSystemWebhook", "deleteSystemWebhook", "createAbuseReportNotificationRecipient", "updateAbuseReportNotificationRecipient", "deleteAbuseReportNotificationRecipient", "deleteAccount", "deletePage", "deleteFlash", "deleteGalleryPost", "deleteChatRoom", "updateProxyAccountDescription"];
 
 // @public (undocumented)
 type MuteCreateRequest = operations['mute___create']['requestBody']['content']['application/json'];

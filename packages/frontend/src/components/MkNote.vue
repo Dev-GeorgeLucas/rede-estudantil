@@ -596,7 +596,8 @@ const keymap = {
 .article {
 	position: relative;
 	display: flex;
-	padding: 16px;
+	padding: 16px 20px;
+	line-height: 1.45;
 }
 
 .colorBar {
@@ -612,7 +613,7 @@ const keymap = {
 .avatar {
 	flex-shrink: 0;
 	display: block !important;
-	margin: 0 14px 0 0;
+	margin: 0 12px 0 0;
 	width: 44px;
 	height: 44px;
 
@@ -887,7 +888,7 @@ const keymap = {
 .footerButton {
 	min-width: 44px;
 	min-height: 44px;
-	border-radius: var(--MI-radius);
+	border-radius: 50%;
 	&:focus-visible { outline: 2px solid var(--MI_THEME-accent); outline-offset: -2px; }
 }
 
@@ -896,7 +897,7 @@ const keymap = {
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: space-between;
-	margin: 4px 0 0;
+	margin: 8px 0 0;
 }
 .replyContext {
 	padding: 12px 16px 0;
