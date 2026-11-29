@@ -377,3 +377,14 @@ do e-mail institucional e gestão administrativa dos convites.
 - Fonte Stack Sans Text acompanhada de licença OFL. A imagem ilustrativa da landing foi confirmada pelo responsável como gerada para a IFEED; sua origem está registrada junto ao asset.
 - Revisão dos arquivos inclui ausência de configuração privada, credenciais reais, backups e artefatos temporários. O contato público de privacidade foi publicado por autorização expressa do responsável.
 - A exceção autorizada de traduções pt-BR é preservada, sem alterar ou enfraquecer o verificador de locales.
+
+## Ajustes dos testes do PR #18 — 28/11/2026
+
+O CI do HEAD `2de924e969` aprovou o build de produção, unitários, E2E de backend nas duas versões do Node, migrations, lint e typechecks. Foram identificadas duas expectativas incorretas nos testes:
+
+- O E2E de suspensão procurava uma mensagem fixa em inglês. O artefato mostrava a mensagem correta em pt-BR. O teste passou a consultar a tradução de `yourAccountSuspendedDescription` pelo idioma padrão exportado, preservando a validação do texto completo.
+- A consistência de respostas na suíte de federação consultava o contador imediatamente após criar a resposta. `NoteCreateService.create` agenda `postNoteCreated` com `setImmediate` e retorna antes do incremento. O teste agora aguarda `repliesCount === 1` com a mesma espera por condição já usada para a cópia remota. Nenhum timeout, concorrência, teste ou verificador foi aumentado, removido ou desativado; o backend não mudou.
+
+Validação local: o teste de suspensão passou com Chromium e backend reais em banco exclusivo. Uma reprodução HTTP/SQL, com atraso controlado somente na escrita do banco descartável, confirmou leitura imediata de zero e convergência para um. Isso valida o caráter assíncrono; não substitui a suíte de federação entre dois servidores.
+
+A tentativa local da suíte completa de E2E do frontend foi interrompida por uma violação de unicidade de `system.actor` durante outro teste de setup, seguida de falhas de conexão. A falha foi registrada, sem ampliar a correção para esse fluxo. A federação completa local não foi executada por falta de acesso ao Docker sem sudo. O CI do novo commit deve confirmar os E2E completos e ambas as versões da federação; as falhas anteriores não foram reexecutadas remotamente antes de enviar a correção.
