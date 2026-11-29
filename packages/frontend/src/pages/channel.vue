@@ -6,12 +6,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 <template>
 <PageWithHeader v-model:tab="tab" :actions="headerActions" :tabs="headerTabs" :swipable="true">
 	<div class="_spacer" style="--MI_SPACER-w: 700px;">
+		<MkLoading v-if="loading"/>
+		<MkError v-else-if="loadError" @retry="loadChannel"/>
 		<div v-if="channel && tab === 'overview'" class="_gaps">
 			<div class="_panel" :class="$style.bannerContainer">
-				<XChannelFollowButton :channel="channel" :full="true" :class="$style.subscribe"/>
-				<MkButton v-if="favorited" v-tooltip="i18n.ts.unfavorite" asLike class="button" rounded primary :class="$style.favorite" @click="unfavorite()"><i class="ti ti-star"></i></MkButton>
-				<MkButton v-else v-tooltip="i18n.ts.favorite" asLike class="button" rounded :class="$style.favorite" @click="favorite()"><i class="ti ti-star"></i></MkButton>
-				<div :style="{ backgroundImage: channel.bannerUrl ? `url(${channel.bannerUrl})` : undefined }" :class="$style.banner">
+				<XChannelFollowButton :channel="channel" :full="true" :class="$style.subscribe" @change="channel.isFollowing = $event"/>
+				<MkButton v-if="$i && favorited" v-tooltip="i18n.ts.unfavorite" asLike class="button" rounded primary :class="$style.favorite" @click="unfavorite()"><i class="ti ti-star"></i></MkButton>
+				<MkButton v-else-if="$i" v-tooltip="i18n.ts.favorite" asLike class="button" rounded :class="$style.favorite" @click="favorite()"><i class="ti ti-star"></i></MkButton>
+				<div :style="{ backgroundImage: channel.bannerUrl ? `url(${channel.bannerUrl})` : undefined }" :class="[$style.banner, { [$style.noBanner]: !channel.bannerUrl }]">
 					<div :class="$style.bannerStatus">
 						<div><i class="ti ti-users ti-fw"></i><I18n :src="i18n.ts._channel.usersCount" tag="span" style="margin-left: 4px;"><template #n><b>{{ channel.usersCount }}</b></template></I18n></div>
 						<div><i class="ti ti-pencil ti-fw"></i><I18n :src="i18n.ts._channel.notesCount" tag="span" style="margin-left: 4px;"><template #n><b>{{ channel.notesCount }}</b></template></I18n></div>
@@ -20,12 +22,16 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<div v-if="channel.isSensitive" :class="$style.sensitiveIndicator">{{ i18n.ts.sensitive }}</div>
 					<div :class="$style.bannerFade"></div>
 				</div>
-				<div v-if="channel.description" :class="$style.description">
-					<Mfm :text="channel.description" :isNote="false"/>
+				<div :class="$style.description">
+					<h2>{{ i18n.ts._community.aboutAndRules }}</h2>
+					<p>{{ i18n.ts._community.participationHint }}</p>
+					<Mfm v-if="channel.description" :text="channel.description" :isNote="false"/>
+					<p v-if="owner"><span>{{ i18n.ts._community.owner }}: </span><MkA :to="userPage(owner)"><MkUserName :user="owner"/></MkA></p>
+					<button v-else-if="ownerError" class="_textButton" @click="loadOwner">{{ i18n.ts._community.owner }} · {{ i18n.ts.retry }}</button>
 				</div>
 			</div>
 
-			<MkFoldableSection>
+			<MkFoldableSection v-if="channel.pinnedNotes?.length">
 				<template #header><i class="ti ti-pin ti-fw" style="margin-right: 0.5em;"></i>{{ i18n.ts.pinnedNotes }}</template>
 				<div v-if="channel.pinnedNotes && channel.pinnedNotes.length > 0" class="_gaps">
 					<MkNote v-for="note in channel.pinnedNotes" :key="note.id" class="_panel" :note="note"/>
@@ -36,9 +42,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<MkInfo v-if="channel.isArchived" warn>{{ i18n.ts.thisChannelArchived }}</MkInfo>
 
 			<!-- スマホ・タブレットの場合、キーボードが表示されると投稿が見づらくなるので、デスクトップ場合のみ自動でフォーカスを当てる -->
-			<MkPostForm v-if="$i && prefer.r.showFixedPostFormInChannel.value" :channel="channel" class="post-form _panel" fixed :autofocus="deviceKind === 'desktop'"/>
+			<MkPostForm v-if="$i && !channel.isArchived && prefer.r.showFixedPostFormInChannel.value" :channel="channel" class="post-form _panel" fixed :autofocus="deviceKind === 'desktop'"/>
 
-			<MkStreamingNotesTimeline :key="channelId" src="channel" :channel="channelId"/>
+			<MkStreamingNotesTimeline :key="channelId" src="channel" :channel="channelId">
+				<template #empty><MkInfo>{{ i18n.ts._community.emptyTimeline }}</MkInfo></template>
+			</MkStreamingNotesTimeline>
 		</div>
 		<div v-else-if="tab === 'featured'">
 			<MkNotesTimeline :paginator="featuredPaginator"/>
@@ -47,6 +55,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<div v-if="notesSearchAvailable" class="_gaps">
 				<div>
 					<MkInput v-model="searchQuery" @enter="search()">
+						<template #label>{{ i18n.ts.search }}</template>
 						<template #prefix><i class="ti ti-search"></i></template>
 					</MkInput>
 					<MkButton primary rounded style="margin-top: 8px;" @click="search()">{{ i18n.ts.search }}</MkButton>
@@ -59,7 +68,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		</div>
 	</div>
 	<template #footer>
-		<div :class="$style.footer">
+		<div v-if="$i && channel && !channel.isArchived" :class="$style.footer">
 			<div class="_spacer" style="--MI_SPACER-w: 700px; --MI_SPACER-min: 16px; --MI_SPACER-max: 16px;">
 				<div class="_buttonsCenter">
 					<MkButton inline rounded primary gradate @click="openPostForm()"><i class="ti ti-pencil"></i> {{ i18n.ts.postToTheChannel }}</MkButton>
@@ -97,6 +106,7 @@ import { isSupportShare } from '@/utility/navigator.js';
 import { copyToClipboard } from '@/utility/copy-to-clipboard.js';
 import { notesSearchAvailable } from '@/utility/check-permissions.js';
 import { miLocalStorage } from '@/local-storage.js';
+import { userPage } from '@/filters/user.js';
 import { useRouter } from '@/router.js';
 import { Paginator } from '@/utility/paginator.js';
 
@@ -109,6 +119,10 @@ const props = defineProps<{
 const tab = ref('overview');
 
 const channel = ref<Misskey.entities.Channel | null>(null);
+const loading = ref(true);
+const loadError = ref(false);
+const owner = shallowRef<Misskey.entities.UserDetailed | null>(null);
+const ownerError = ref(false);
 const favorited = ref(false);
 const searchQuery = ref('');
 const searchPaginator = shallowRef();
@@ -128,26 +142,58 @@ useInterval(() => {
 	afterMounted: true,
 });
 
-watch(() => props.channelId, async () => {
-	const _channel = await misskeyApi('channels/show', {
-		channelId: props.channelId,
-	});
-
-	favorited.value = _channel.isFavorited ?? false;
-	if (favorited.value || _channel.isFollowing) {
-		tab.value = 'timeline';
+async function loadOwner() {
+	const userId = channel.value?.userId;
+	const channelId = props.channelId;
+	if (!userId) return;
+	ownerError.value = false;
+	try {
+		const user = await misskeyApi('users/show', { userId });
+		if (props.channelId === channelId) owner.value = user;
+	} catch {
+		if (props.channelId === channelId) ownerError.value = true;
 	}
+}
 
-	if ((favorited.value || _channel.isFollowing) && _channel.lastNotedAt) {
-		const lastReadedAt: number = miLocalStorage.getItemAsJson(`channelLastReadedAt:${_channel.id}`) ?? 0;
-		const lastNotedAt = Date.parse(_channel.lastNotedAt);
-
-		if (lastNotedAt > lastReadedAt) {
-			miLocalStorage.setItemAsJson(`channelLastReadedAt:${_channel.id}`, lastNotedAt);
+async function loadChannel() {
+	const channelId = props.channelId;
+	loading.value = true;
+	loadError.value = false;
+	channel.value = null;
+	owner.value = null;
+	ownerError.value = false;
+	try {
+		const _channel = await misskeyApi('channels/show', { channelId });
+		if (props.channelId !== channelId) return;
+		favorited.value = _channel.isFavorited ?? false;
+		if (favorited.value || _channel.isFollowing) {
+			tab.value = 'timeline';
 		}
-	}
 
-	channel.value = _channel;
+		if ((favorited.value || _channel.isFollowing) && _channel.lastNotedAt) {
+			const lastReadedAt: number = miLocalStorage.getItemAsJson(`channelLastReadedAt:${_channel.id}`) ?? 0;
+			const lastNotedAt = Date.parse(_channel.lastNotedAt);
+
+			if (lastNotedAt > lastReadedAt) {
+				miLocalStorage.setItemAsJson(`channelLastReadedAt:${_channel.id}`, lastNotedAt);
+			}
+		}
+		channel.value = _channel;
+		if (tab.value === 'overview') void loadOwner();
+	} catch {
+		if (props.channelId === channelId) loadError.value = true;
+	} finally {
+		if (props.channelId === channelId) loading.value = false;
+	}
+}
+
+watch(tab, () => {
+	if (tab.value === 'overview' && channel.value && !owner.value && !ownerError.value) void loadOwner();
+});
+
+watch(() => props.channelId, () => {
+	tab.value = 'overview';
+	void loadChannel();
 }, { immediate: true });
 
 function edit() {
@@ -243,7 +289,7 @@ async function search() {
 
 	const query = searchQuery.value.toString().trim();
 
-	if (query == null) return;
+	if (!query) return;
 
 	searchPaginator.value = markRaw(new Paginator('notes/search', {
 		limit: 10,
@@ -291,7 +337,7 @@ const headerActions = computed(() => {
 			});
 		}
 
-		if (!channel.value.isMuting) {
+		if ($i && !channel.value.isMuting) {
 			headerItems.push({
 				icon: 'ti ti-volume',
 				text: i18n.ts.mute,
@@ -299,7 +345,7 @@ const headerActions = computed(() => {
 					await mute();
 				},
 			});
-		} else {
+		} else if ($i) {
 			headerItems.push({
 				icon: 'ti ti-volume-off',
 				text: i18n.ts.unmute,
@@ -343,7 +389,7 @@ const headerTabs = computed(() => [{
 
 definePage(() => ({
 	title: channel.value ? channel.value.name : i18n.ts.channel,
-	icon: 'ti ti-device-tv',
+	icon: 'ti ti-users',
 }));
 </script>
 
@@ -380,6 +426,11 @@ definePage(() => ({
 	background-size: cover;
 }
 
+.noBanner {
+	height: 144px;
+	background: var(--MI_THEME-panelHeaderBg);
+}
+
 .bannerFade {
 	position: absolute;
 	bottom: 0;
@@ -403,6 +454,10 @@ definePage(() => ({
 
 .description {
 	padding: 16px;
+	overflow-wrap: anywhere;
+
+	h2 { font-size: 1.1em; margin: 0 0 12px; }
+	p { line-height: 1.5; }
 }
 
 .sensitiveIndicator {

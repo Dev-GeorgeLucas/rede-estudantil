@@ -33,7 +33,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 								</div>
 							</div>
 							<span v-if="$i && $i.id != user.id && user.isFollowed" class="followed">{{ i18n.ts.followsYou }}</span>
-							<div class="actions">
+							<div class="actions" :class="$style.profileActions">
 								<button class="menu _button" :aria-label="i18n.ts.more" @click="menu"><i class="ti ti-dots"></i></button>
 								<button v-if="chatLink" v-tooltip="i18n.ts.startChat" type="button" class="_button" :class="$style.chatButton" :aria-label="i18n.ts.startChat" @click="router.pushByPath(chatLink.to)">
 									<i class="ti ti-messages" aria-hidden="true"></i>
@@ -409,21 +409,21 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 						right: 12px;
 						-webkit-backdrop-filter: var(--MI-blur, blur(8px));
 						backdrop-filter: var(--MI-blur, blur(8px));
-						background: rgba(0, 0, 0, 0.2);
+						background: rgba(0, 0, 0, 0.65);
 						padding: 8px;
 						border-radius: 24px;
 
 						> .menu {
 							vertical-align: bottom;
-							height: 31px;
-							width: 31px;
+							height: 44px;
+							width: 44px;
 							color: #fff;
 							text-shadow: 0 0 8px #000;
 							font-size: 16px;
 						}
 
 						> .koudoku {
-							margin-left: 4px;
+							margin-left: 0;
 							vertical-align: bottom;
 						}
 					}
@@ -769,6 +769,14 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 </style>
 
 <style lang="scss" module>
+.profileActions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+
+	> button { min-height: 44px; }
+}
+
 .chatButton {
 	display: inline-flex;
 	align-items: center;
@@ -779,14 +787,13 @@ onDeactivated(disposeBannerParallaxResizeObserver);
 	height: 44px;
 	min-width: 44px;
 	min-height: 44px;
-	margin-left: 4px;
-	border: 1px solid var(--MI_THEME-fg);
+	border: 1px solid rgba(255, 255, 255, 0.7);
 	border-radius: 50%;
-	background: var(--MI_THEME-panel);
-	color: var(--MI_THEME-fg);
+	background: transparent;
+	color: #fff;
 
 	&:focus-visible {
-		outline: 2px solid var(--MI_THEME-focus);
+		outline: 2px solid #fff;
 		outline-offset: 2px;
 	}
 }

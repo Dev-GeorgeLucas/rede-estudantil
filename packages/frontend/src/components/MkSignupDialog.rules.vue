@@ -21,6 +21,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<div style="font-weight: bold; margin-top: 0.5em;">{{ i18n.ts.beSureToReadThisAsItIsImportant }}</div>
 			</div>
 
+			<nav v-if="!availableTos || !availablePrivacyPolicy" :aria-label="i18n.ts.tosAndPrivacyPolicy" class="_buttonsCenter">
+				<a v-if="!availableTos" href="/termos-de-uso" class="_link" target="_blank" rel="noopener">{{ i18n.ts.termsOfService }}</a>
+				<a v-if="!availablePrivacyPolicy" href="/privacidade" class="_link" target="_blank" rel="noopener">{{ i18n.ts.privacyPolicy }}</a>
+			</nav>
+
 			<MkFolder v-if="availableServerRules" :defaultOpen="true">
 				<template #label>{{ i18n.ts.serverRules }}</template>
 				<template #suffix><i v-if="agreeServerRules" class="ti ti-check" style="color: var(--MI_THEME-success)"></i></template>

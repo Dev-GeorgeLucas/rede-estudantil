@@ -154,36 +154,38 @@ SPDX-License-Identifier: AGPL-3.0-only
 					compact
 					:noteId="appearNote.id"
 				/>
-				<button v-tooltip="i18n.ts.reply" class="_button" :class="$style.noteFooterButton" :aria-label="i18n.ts.reply" @click="reply()">
-					<i class="ti ti-arrow-back-up"></i>
-					<p v-if="$appearNote.repliesCount > 0" :class="$style.noteFooterButtonCount">{{ number($appearNote.repliesCount) }}</p>
-				</button>
-				<button
-					v-if="canRenote"
-					ref="renoteButton"
-					v-tooltip="i18n.ts.renote"
-					class="_button"
-					:class="$style.noteFooterButton" :aria-label="i18n.ts.renote" @click="renote()"
-				>
-					<i class="ti ti-repeat"></i>
-					<p v-if="appearNote.renoteCount > 0" :class="$style.noteFooterButtonCount">{{ number(appearNote.renoteCount) }}</p>
-				</button>
-				<button v-else class="_button" :class="$style.noteFooterButton" disabled>
-					<i class="ti ti-ban"></i>
-				</button>
-				<button ref="likeButton" v-tooltip="liked ? i18n.ts.unlike : i18n.ts.like" :aria-label="liked ? i18n.ts.unlike : i18n.ts.like" :aria-pressed="liked" :disabled="liking || appearNote.isHidden" :class="$style.noteFooterButton" class="_button" @click="toggleLike()">
-					<i :class="liked ? 'ti ti-heart-filled' : 'ti ti-heart'" :style="liked ? { color: 'var(--MI_THEME-love)' } : undefined" aria-hidden="true"></i>
-					<span v-if="likes" :class="$style.noteFooterButtonCount">{{ number(likes) }}</span>
-				</button>
-				<button v-if="appearNote.reactionAcceptance !== 'likeOnly'" ref="reactButton" v-tooltip="i18n.ts.reactions" :aria-label="i18n.ts.reactions" :class="$style.noteFooterButton" class="_button" @click="react()">
-					<i class="ti ti-mood-plus" aria-hidden="true"></i>
-				</button>
-				<button v-if="prefer.s.showClipButtonInNoteFooter" ref="clipButton" class="_button" :class="$style.noteFooterButton" @click="clip()">
-					<i class="ti ti-paperclip"></i>
-				</button>
-				<button ref="menuButton" v-tooltip="i18n.ts.more" class="_button" :class="$style.noteFooterButton" :aria-label="i18n.ts.more" @click="showMenu()">
-					<i class="ti ti-dots"></i>
-				</button>
+				<div :class="$style.actions">
+					<button v-tooltip="i18n.ts.reply" class="_button" :class="$style.noteFooterButton" :aria-label="i18n.ts.reply" @click="reply()">
+						<i class="ti ti-arrow-back-up"></i>
+						<p v-if="$appearNote.repliesCount > 0" :class="$style.noteFooterButtonCount">{{ number($appearNote.repliesCount) }}</p>
+					</button>
+					<button
+						v-if="canRenote"
+						ref="renoteButton"
+						v-tooltip="i18n.ts.renote"
+						class="_button"
+						:class="$style.noteFooterButton" :aria-label="i18n.ts.renote" @click="renote()"
+					>
+						<i class="ti ti-repeat"></i>
+						<p v-if="appearNote.renoteCount > 0" :class="$style.noteFooterButtonCount">{{ number(appearNote.renoteCount) }}</p>
+					</button>
+					<button v-else class="_button" :class="$style.noteFooterButton" disabled>
+						<i class="ti ti-ban"></i>
+					</button>
+					<button ref="likeButton" v-tooltip="liked ? i18n.ts.unlike : i18n.ts.like" :aria-label="liked ? i18n.ts.unlike : i18n.ts.like" :aria-pressed="liked" :disabled="liking || appearNote.isHidden" :class="$style.noteFooterButton" class="_button" @click="toggleLike()">
+						<i :class="liked ? 'ti ti-heart-filled' : 'ti ti-heart'" :style="liked ? { color: 'var(--MI_THEME-love)' } : undefined" aria-hidden="true"></i>
+						<span v-if="likes" :class="$style.noteFooterButtonCount">{{ number(likes) }}</span>
+					</button>
+					<button v-if="appearNote.reactionAcceptance !== 'likeOnly'" ref="reactButton" v-tooltip="i18n.ts.reactions" :aria-label="i18n.ts.reactions" :class="$style.noteFooterButton" class="_button" @click="react()">
+						<i class="ti ti-mood-plus" aria-hidden="true"></i>
+					</button>
+					<button v-if="prefer.s.showClipButtonInNoteFooter" ref="clipButton" class="_button" :class="$style.noteFooterButton" @click="clip()">
+						<i class="ti ti-paperclip"></i>
+					</button>
+					<button ref="menuButton" v-tooltip="i18n.ts.more" class="_button" :class="$style.noteFooterButton" :aria-label="i18n.ts.more" @click="showMenu()">
+						<i class="ti ti-dots"></i>
+					</button>
+				</div>
 			</footer>
 		</article>
 		<MkPostForm v-if="$i && !appearNote.isHidden" :reply="appearNote" :channel="appearNote.channel" :autofocus="false" fixed conversation :class="$style.replyComposer"/>
@@ -496,8 +498,8 @@ const keymap = {
 }
 
 .note {
-	padding: 32px;
-	font-size: 1.2em;
+	padding: 24px;
+	font-size: 1.05em;
 
 	&:hover > .main > .footer > .button {
 		opacity: 1;
@@ -622,8 +624,10 @@ const keymap = {
 }
 
 .noteFooterInfo {
-	margin: 16px 0;
-	opacity: 0.7;
+	margin: 20px 0 12px;
+	padding-bottom: 16px;
+	border-bottom: 1px solid var(--MI_THEME-divider);
+	opacity: 0.8;
 	font-size: 0.9em;
 }
 
@@ -762,8 +766,16 @@ const keymap = {
 .noteFooterButton {
 	min-width: 44px;
 	min-height: 44px;
-	border-radius: var(--MI-radius);
+	border-radius: 50%;
 	&:focus-visible { outline: 2px solid var(--MI_THEME-accent); outline-offset: -2px; }
+}
+
+.actions {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 4px;
+	flex-wrap: wrap;
 }
 
 .replyComposer {

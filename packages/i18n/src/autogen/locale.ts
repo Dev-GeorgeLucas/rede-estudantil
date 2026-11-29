@@ -8503,6 +8503,144 @@ export interface Locale extends ILocale {
          */
         "private": string;
     };
+    "_institutionalSignup": {
+        /**
+         * この招待では登録できません。招待先のメールアドレスを使用しているか確認してください。問題が続く場合は管理者にお問い合わせください。
+         */
+        "invitationUnavailable": string;
+        /**
+         * 確認メールを送信できませんでした。入力内容は保持されています。しばらくしてから再試行してください。
+         */
+        "confirmationFailed": string;
+        /**
+         * 機関メール宛の招待
+         */
+        "title": string;
+        /**
+         * 招待前にChapecóへの所属を確認してください。ドメインだけではキャンパスを確認できません。有効にすると新規登録に招待とメール認証が必要です。既存アカウントは変わりません。
+         */
+        "description": string;
+        /**
+         * 機関メール宛の招待を必須にする
+         */
+        "enable": string;
+        /**
+         * 許可するメールドメイン
+         */
+        "domains": string;
+        /**
+         * 1行1ドメイン。@やワイルドカードは不可。最大20件、各253文字。教職員のドメインは確認後に追加してください。
+         */
+        "domainsDescription": string;
+        /**
+         * 有効にする前にメール送信を設定し、動作を確認してください。
+         */
+        "emailRequired": string;
+        /**
+         * 招待先のメールアドレス
+         */
+        "recipients": string;
+        /**
+         * 1行1アドレス、最大100件。重複はまとめられ、有効な招待は再利用されます。有効期限は発行から7日間です。送信済みはサーバーでの受理を示し、受信箱への到達を保証しません。
+         */
+        "batchDescription": string;
+        /**
+         * 形式、ドメイン、既存アカウントを確認してください。不正な宛先がある場合、新しい招待は発行されません。
+         */
+        "invalidRecipients": string;
+        /**
+         * 宛先数（重複を除く）: {count}
+         */
+        "recipientCount": ParameterizedString<"count">;
+        /**
+         * 招待を発行して送信
+         */
+        "createAndSend": string;
+        /**
+         * {count}件に招待を発行して送信しますか？全員のChapecóへの所属を確認してください。
+         */
+        "sendConfirm": ParameterizedString<"count">;
+        /**
+         * 登録方針を保存しますか？有効にすると、新規登録に招待とメール認証が必要です。既存アカウントは変わりません。
+         */
+        "saveConfirm": string;
+        /**
+         * 保存できませんでした。ドメインとメール設定を確認してください。入力内容は保持されています。
+         */
+        "configurationFailed": string;
+        /**
+         * 一部の送信を完了できませんでした。招待は保持されています。再試行前に一覧を更新してください。
+         */
+        "sendFailed": string;
+        /**
+         * 招待を送信・再送
+         */
+        "resend": string;
+        /**
+         * 招待を取り消す
+         */
+        "revoke": string;
+        /**
+         * この招待を取り消しますか？招待リンクと未完了の認証では登録できなくなります。
+         */
+        "revokeConfirm": string;
+        /**
+         * サーバーが最後に受理した日時
+         */
+        "lastSent": string;
+        /**
+         * 招待先の機関メールとIFEED専用のパスワードで登録してください。機関のパスワードは使用しないでください。メール認証後にアカウントが有効になります。
+         */
+        "signupDescription": string;
+        /**
+         * ログイン済みです。別のアカウントを登録するにはログアウトするかプライベートウィンドウで開いてください。
+         */
+        "alreadySignedIn": string;
+        /**
+         * 受信箱と迷惑メールフォルダーを確認してください。認証リンクの期限は30分です。登録をやり直すには期限切れまでお待ちください。転送しても別のアドレスでは登録できません。
+         */
+        "confirmationSent": string;
+        "states": {
+            /**
+             * 登録待ち
+             */
+            "unused": string;
+            /**
+             * メール認証待ち
+             */
+            "confirmation": string;
+            /**
+             * 登録完了
+             */
+            "used": string;
+            /**
+             * 取り消し済み
+             */
+            "revoked": string;
+            /**
+             * 期限切れ
+             */
+            "expired": string;
+        };
+        "delivery": {
+            /**
+             * 送信待ち
+             */
+            "pending": string;
+            /**
+             * 送信中・再確認待ち
+             */
+            "sending": string;
+            /**
+             * 送信済み
+             */
+            "sent": string;
+            /**
+             * 送信失敗
+             */
+            "failed": string;
+        };
+    };
     "_signup": {
         /**
          * ほとんど完了です
@@ -11473,6 +11611,10 @@ export interface Locale extends ILocale {
     };
     "_moderationLogTypes": {
         /**
+         * 機関メール宛の招待
+         */
+        "institutionalInvitation": string;
+        /**
          * ルールによる確認を終了
          */
         "resolveNoteReview": string;
@@ -13487,5 +13629,55 @@ export interface Locale extends ILocale {
          * 表示中に終了した案件は結果を同じ位置に表示します。再読み込みすると待ち行列から除かれます。
          */
         "updatedCases": string;
+    };
+    "_community": {
+        /**
+         * 参加中のコミュニティ
+         */
+        "mine": string;
+        /**
+         * コミュニティを見つける
+         */
+        "discover": string;
+        /**
+         * 管理しているコミュニティ
+         */
+        "managed": string;
+        /**
+         * 参加する
+         */
+        "join": string;
+        /**
+         * 参加をやめる
+         */
+        "leave": string;
+        /**
+         * コース、クラス、プロジェクトや興味のあるコミュニティを探しましょう。参加するとコミュニティをフォローします。投稿の閲覧を制限する機能ではありません。
+         */
+        "discoveryHint": string;
+        /**
+         * 参加する前に説明とルールを確認してください。参加していなくても、このコミュニティの投稿を閲覧できます。
+         */
+        "participationHint": string;
+        /**
+         * 紹介とルール
+         */
+        "aboutAndRules": string;
+        /**
+         * 目的、ルール、担当者への連絡方法を記載してください。この説明は参加前にも閲覧できます。
+         */
+        "rulesHelp": string;
+        /**
+         * 担当者
+         */
+        "owner": string;
+        /**
+         * まだコミュニティに参加していません。「コミュニティを見つける」から探してみましょう。
+         */
+        "emptyFollowing": string;
+        /**
+         * まだ投稿がありません。紹介とルールを確認して、最初の会話を始めましょう。
+         */
+        "emptyTimeline": string;
     };
 }

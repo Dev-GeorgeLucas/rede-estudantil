@@ -1,0 +1,25 @@
+# Copy to .config/pilot/default.yml. Never commit the filled file.
+# Choose the final domain before inviting people.
+url: https://ifeed.example.org/
+port: 3000
+# Required identifier format. Keep it stable after the first account.
+id: aidx
+# Exactly one ingress proxy; the application has no public host port.
+trustProxy: 1
+setupPassword: REPLACE_WITH_SEPARATE_RANDOM_SETUP_PASSWORD
+
+db:
+  host: db
+  port: 5432
+  db: ifeed
+  user: ifeed
+  pass: REPLACE_WITH_THE_SAME_POSTGRES_PASSWORD
+
+redis:
+  host: redis
+  port: 6379
+
+# Administration after setup:
+# - keep institutional signup disabled until real delivery is verified;
+# - use the public source repository URL for the AGPL source offer;
+# - check federation, invitations, uploads, rules and public contacts.

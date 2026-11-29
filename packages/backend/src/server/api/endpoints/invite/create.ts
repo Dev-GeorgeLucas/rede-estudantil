@@ -6,7 +6,7 @@
 import { MoreThan } from 'typeorm';
 import { Inject, Injectable } from '@nestjs/common';
 import { Endpoint } from '@/server/api/endpoint-base.js';
-import type { RegistrationTicketsRepository } from '@/models/_.js';
+import type { RegistrationTicketsRepository, MiMeta } from '@/models/_.js';
 import { InviteCodeEntityService } from '@/core/entities/InviteCodeEntityService.js';
 import { IdService } from '@/core/IdService.js';
 import { RoleService } from '@/core/RoleService.js';
@@ -22,6 +22,7 @@ export const meta = {
 	kind: 'write:invite-codes',
 
 	errors: {
+		institutionalRequired: { message: 'Use administrator-issued institutional invitations.', code: 'INSTITUTIONAL_INVITATION_REQUIRED', id: 'cb43d4d5-7bcb-44a9-949e-58abe35a4dbe' },
 		exceededCreateLimit: {
 			message: 'You have exceeded the limit for creating an invitation code.',
 			code: 'EXCEEDED_LIMIT_OF_CREATE_INVITE_CODE',
@@ -45,6 +46,7 @@ export const paramDef = {
 @Injectable()
 export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-disable-line import/no-default-export
 	constructor(
+		@Inject(DI.meta) private serverSettings: MiMeta,
 		@Inject(DI.registrationTicketsRepository)
 		private registrationTicketsRepository: RegistrationTicketsRepository,
 
@@ -53,6 +55,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		private roleService: RoleService,
 	) {
 		super(meta, paramDef, async (ps, me) => {
+			if (this.serverSettings.institutionalSignupEnabled) throw new ApiError(meta.errors.institutionalRequired);
 			const policies = await this.roleService.getUserPolicies(me.id);
 
 			if (policies.inviteLimit) {

@@ -31,6 +31,15 @@ export const ROUTE_DEF = [{
 	path: '/',
 	...($i ? { redirect: '/feed' } : { component: page(() => import('@/pages/welcome.vue')) }),
 }, {
+	path: '/ifeed',
+	component: page(() => import('@/pages/ifeed/landing.vue')),
+}, {
+	path: '/termos-de-uso',
+	component: page(() => import('@/pages/ifeed/terms.vue')),
+}, {
+	path: '/privacidade',
+	component: page(() => import('@/pages/ifeed/privacy.vue')),
+}, {
 	path: '/feed',
 	name: $i ? 'index' : 'feed',
 	component: PageTimeline,
@@ -212,6 +221,9 @@ export const ROUTE_DEF = [{
 }, {
 	path: '/signup-complete/:code',
 	component: page(() => import('@/pages/signup-complete.vue')),
+}, {
+	path: '/signup/invitation/:code',
+	component: page(() => import('@/pages/signup-invitation.vue')),
 }, {
 	path: '/verify-email/:code',
 	component: page(() => import('@/pages/verify-email.vue')),
@@ -508,6 +520,10 @@ export const ROUTE_DEF = [{
 		path: '/invites',
 		name: 'invites',
 		component: page(() => import('@/pages/admin/invites.vue')),
+	}, {
+		path: '/institutional-invites',
+		name: 'institutional-invites',
+		component: page(() => import('@/pages/admin/institutional-invites.vue')),
 	}, {
 		path: '/abuse-report-notification-recipient',
 		name: 'abuse-report-notification-recipient',

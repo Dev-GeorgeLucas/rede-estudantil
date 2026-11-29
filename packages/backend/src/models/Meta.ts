@@ -63,6 +63,12 @@ export class MiMeta {
 	})
 	public disableRegistration: boolean;
 
+	@Column('boolean', { default: false })
+	public institutionalSignupEnabled: boolean;
+
+	@Column('varchar', { length: 253, array: true, default: '{aluno.ifsc.edu.br}' })
+	public signupEmailDomains: string[];
+
 	@Column('varchar', {
 		length: 1024, array: true, default: '{}',
 	})

@@ -55,7 +55,9 @@ const mock = inject(DI.mock, false);
 	align-items: baseline;
 	white-space: nowrap;
 	flex-wrap: wrap;
-	column-gap: 4px;
+	column-gap: 6px;
+	row-gap: 2px;
+	margin-bottom: 3px;
 }
 
 .name {
@@ -97,7 +99,7 @@ const mock = inject(DI.mock, false);
 .info {
 	flex-shrink: 0;
 	color: var(--MI_THEME-fgTransparentWeak);
-	font-size: 0.9em;
+	font-size: 0.85em;
 }
 
 .badgeRoles {

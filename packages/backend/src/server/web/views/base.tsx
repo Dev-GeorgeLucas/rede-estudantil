@@ -4,6 +4,7 @@
  */
 
 import { brandAssets, defaultThemeColor } from '../branding.js';
+import { defaultLanguage } from 'i18n/const';
 import { comment, defaultDescription } from '@/server/web/views/_.js';
 import { Splash } from '@/server/web/views/_splash.js';
 import type { CommonProps } from '@/server/web/views/_.js';
@@ -35,7 +36,7 @@ export function Layout(props: PropsWithChildren<CommonProps<{
 		<>
 			{'<!DOCTYPE html>'}
 			{comment}
-			<html>
+			<html lang={defaultLanguage}>
 				<head>
 					<meta charset="UTF-8" />
 					<meta name="application-name" content={props.instanceName || 'IFEED'} />

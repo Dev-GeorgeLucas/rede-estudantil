@@ -71,6 +71,14 @@ import type {
 	AdminGetUserIpsResponse,
 	AdminInviteCreateRequest,
 	AdminInviteCreateResponse,
+	AdminInviteInstitutionalCreateRequest,
+	AdminInviteInstitutionalCreateResponse,
+	AdminInviteInstitutionalListRequest,
+	AdminInviteInstitutionalListResponse,
+	AdminInviteInstitutionalRevokeRequest,
+	AdminInviteInstitutionalRevokeResponse,
+	AdminInviteInstitutionalSendRequest,
+	AdminInviteInstitutionalSendResponse,
 	AdminInviteListRequest,
 	AdminInviteListResponse,
 	AdminMetaResponse,
@@ -725,6 +733,10 @@ export type Endpoints = {
 	'admin/get-table-stats': { req: EmptyRequest; res: AdminGetTableStatsResponse };
 	'admin/get-user-ips': { req: AdminGetUserIpsRequest; res: AdminGetUserIpsResponse };
 	'admin/invite/create': { req: AdminInviteCreateRequest; res: AdminInviteCreateResponse };
+	'admin/invite/institutional-create': { req: AdminInviteInstitutionalCreateRequest; res: AdminInviteInstitutionalCreateResponse };
+	'admin/invite/institutional-list': { req: AdminInviteInstitutionalListRequest; res: AdminInviteInstitutionalListResponse };
+	'admin/invite/institutional-revoke': { req: AdminInviteInstitutionalRevokeRequest; res: AdminInviteInstitutionalRevokeResponse };
+	'admin/invite/institutional-send': { req: AdminInviteInstitutionalSendRequest; res: AdminInviteInstitutionalSendResponse };
 	'admin/invite/list': { req: AdminInviteListRequest; res: AdminInviteListResponse };
 	'admin/meta': { req: EmptyRequest; res: AdminMetaResponse };
 	'admin/note-reviews': { req: AdminNoteReviewsRequest; res: AdminNoteReviewsResponse };

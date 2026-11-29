@@ -5,7 +5,7 @@
 
 import { Inject, Injectable } from '@nestjs/common';
 import { Endpoint } from '@/server/api/endpoint-base.js';
-import type { RegistrationTicketsRepository } from '@/models/_.js';
+import type { RegistrationTicketsRepository, MiMeta } from '@/models/_.js';
 import { InviteCodeEntityService } from '@/core/entities/InviteCodeEntityService.js';
 import { IdService } from '@/core/IdService.js';
 import { DI } from '@/di-symbols.js';
@@ -21,6 +21,7 @@ export const meta = {
 	kind: 'write:admin:invite-codes',
 
 	errors: {
+		institutionalRequired: { message: 'Use institutional invitations.', code: 'INSTITUTIONAL_INVITATION_REQUIRED', id: 'e5f6e947-a2e1-4e9d-8bd3-86c6ff1d3af7' },
 		invalidDateTime: {
 			message: 'Invalid date-time format',
 			code: 'INVALID_DATE_TIME',
@@ -51,6 +52,7 @@ export const paramDef = {
 @Injectable()
 export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-disable-line import/no-default-export
 	constructor(
+		@Inject(DI.meta) private serverSettings: MiMeta,
 		@Inject(DI.registrationTicketsRepository)
 		private registrationTicketsRepository: RegistrationTicketsRepository,
 
@@ -59,6 +61,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		private moderationLogService: ModerationLogService,
 	) {
 		super(meta, paramDef, async (ps, me) => {
+			if (this.serverSettings.institutionalSignupEnabled) throw new ApiError(meta.errors.institutionalRequired);
 			if (ps.expiresAt && isNaN(Date.parse(ps.expiresAt))) {
 				throw new ApiError(meta.errors.invalidDateTime);
 			}

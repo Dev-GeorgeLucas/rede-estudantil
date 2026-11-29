@@ -14,6 +14,9 @@ import { MiUserProfile } from '@/models/UserProfile.js';
 import { IdService } from '@/core/IdService.js';
 import { MiUserKeypair } from '@/models/UserKeypair.js';
 import { MiUsedUsername } from '@/models/UsedUsername.js';
+import { MiRegistrationTicket } from '@/models/RegistrationTicket.js';
+import { MiUserPending } from '@/models/UserPending.js';
+import { isAllowedSignupEmail, isSignupConfirmationCode } from '@/misc/institutional-signup.js';
 import { generateNativeUserToken } from '@/misc/token.js';
 import { UserEntityService } from '@/core/entities/UserEntityService.js';
 import { bindThis } from '@/decorators.js';
@@ -55,9 +58,13 @@ export class SignupService {
 		passwordHash?: MiUserProfile['password'] | null;
 		host?: string | null;
 		ignorePreservedUsernames?: boolean;
+		institutionalPending?: { id: string; code: string };
 	}) {
 		const { username, password, passwordHash, host } = opts;
 		let hash = passwordHash;
+		if (opts.institutionalPending !== undefined && (!opts.institutionalPending ||
+			typeof opts.institutionalPending.id !== 'string' || !opts.institutionalPending.id ||
+			!isSignupConfirmationCode(opts.institutionalPending.code))) throw new Error('INVALID_INSTITUTIONAL_INVITATION');
 
 		// Validate username
 		if (!this.userEntityService.validateLocalUsername(username)) {
@@ -121,6 +128,17 @@ export class SignupService {
 
 		// Start transaction
 		await this.db.transaction(async transactionalEntityManager => {
+			let invitation: MiRegistrationTicket | null = null;
+			let pending: MiUserPending | null = null;
+			if (opts.institutionalPending) {
+				// Both confirmation requests and revocation lock this same ticket.
+				invitation = await transactionalEntityManager.findOne(MiRegistrationTicket, { where: { pendingUserId: opts.institutionalPending.id }, lock: { mode: 'pessimistic_write' } });
+				pending = await transactionalEntityManager.findOne(MiUserPending, { where: opts.institutionalPending, lock: { mode: 'pessimistic_write' } });
+				if (!pending?.institutional || !invitation?.recipientEmail || invitation.usedById || invitation.revokedAt || !invitation.expiresAt || invitation.expiresAt <= new Date() ||
+					invitation.recipientEmail !== pending.email || !isAllowedSignupEmail(pending.email, this.meta.signupEmailDomains) ||
+					this.idService.parse(pending.id).date.getTime() + 30 * 60 * 1000 < Date.now() || pending.username !== username || pending.password !== hash) throw new Error('INVALID_INSTITUTIONAL_INVITATION');
+				if (await transactionalEntityManager.getRepository(MiUserProfile).createQueryBuilder('profile').where('LOWER(profile.email) = :email', { email: pending.email }).getExists()) throw new Error('INVALID_INSTITUTIONAL_INVITATION');
+			}
 			const exist = await transactionalEntityManager.findOneBy(MiUser, {
 				usernameLower: username.toLowerCase(),
 				host: IsNull(),
@@ -146,12 +164,17 @@ export class SignupService {
 				userId: account.id,
 				autoAcceptFollowed: true,
 				password: hash,
+				...(pending ? { email: pending.email, emailVerified: true, emailVerifyCode: null } : {}),
 			}));
 
 			await transactionalEntityManager.save(new MiUsedUsername({
 				createdAt: new Date(),
 				username: username.toLowerCase(),
 			}));
+			if (invitation && pending) {
+				await transactionalEntityManager.update(MiRegistrationTicket, invitation.id, { usedById: account.id, usedAt: new Date(), pendingUserId: null });
+				await transactionalEntityManager.delete(MiUserPending, pending.id);
+			}
 		});
 
 		this.usersChart.update(account, true);

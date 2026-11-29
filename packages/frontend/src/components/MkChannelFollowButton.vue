@@ -8,14 +8,16 @@ SPDX-License-Identifier: AGPL-3.0-only
 	class="_button"
 	:class="[$style.root, { [$style.wait]: wait, [$style.active]: isFollowing, [$style.full]: full }]"
 	:disabled="wait"
+	:aria-label="isFollowing ? i18n.ts._community.leave : i18n.ts._community.join"
+	:aria-pressed="!!isFollowing"
 	@click="onClick"
 >
 	<template v-if="!wait">
 		<template v-if="isFollowing">
-			<span v-if="full" :class="$style.text">{{ i18n.ts.unfollow }}</span><i class="ti ti-minus"></i>
+			<span v-if="full" :class="$style.text">{{ i18n.ts._community.leave }}</span><i class="ti ti-minus"></i>
 		</template>
 		<template v-else>
-			<span v-if="full" :class="$style.text">{{ i18n.ts.follow }}</span><i class="ti ti-plus"></i>
+			<span v-if="full" :class="$style.text">{{ i18n.ts._community.join }}</span><i class="ti ti-plus"></i>
 		</template>
 	</template>
 	<template v-else>
@@ -25,10 +27,13 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import * as Misskey from 'misskey-js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { i18n } from '@/i18n.js';
+import { pleaseLogin } from '@/utility/please-login.js';
+import * as os from '@/os.js';
+import { globalEvents } from '@/events.js';
 
 const props = withDefaults(defineProps<{
 	channel: Misskey.entities.Channel;
@@ -37,26 +42,28 @@ const props = withDefaults(defineProps<{
 	full: false,
 });
 
+const emit = defineEmits<{ (event: 'change', following: boolean): void }>();
 const isFollowing = ref(props.channel.isFollowing);
+watch(() => [props.channel.id, props.channel.isFollowing] as const, () => {
+	isFollowing.value = props.channel.isFollowing;
+});
 const wait = ref(false);
 
 async function onClick() {
+	if (wait.value) return;
 	wait.value = true;
+	const channelId = props.channel.id;
 
 	try {
-		if (isFollowing.value) {
-			await misskeyApi('channels/unfollow', {
-				channelId: props.channel.id,
-			});
-			isFollowing.value = false;
-		} else {
-			await misskeyApi('channels/follow', {
-				channelId: props.channel.id,
-			});
-			isFollowing.value = true;
-		}
-	} catch (err) {
-		console.error(err);
+		if (!await pleaseLogin() || props.channel.id !== channelId) return;
+		const following = !isFollowing.value;
+		await misskeyApi(following ? 'channels/follow' : 'channels/unfollow', { channelId });
+		globalEvents.emit('channelParticipationChanged');
+		if (props.channel.id !== channelId) return;
+		isFollowing.value = following;
+		emit('change', following);
+	} catch {
+		await os.alert({ type: 'error', text: i18n.ts.somethingHappened });
 	} finally {
 		wait.value = false;
 	}
@@ -69,13 +76,12 @@ async function onClick() {
 	display: inline-block;
 	font-weight: bold;
 	color: var(--MI_THEME-accent);
-	background: transparent;
 	border: solid 1px var(--MI_THEME-accent);
 	padding: 0;
-	height: 31px;
+	height: 44px;
 	font-size: 16px;
 	border-radius: 32px;
-	background: #fff;
+	background: var(--MI_THEME-panel);
 
 	&.full {
 		padding: 0 8px 0 12px;
@@ -83,10 +89,11 @@ async function onClick() {
 	}
 
 	&:not(.full) {
-		width: 31px;
+		width: 44px;
 	}
 
 	&:focus-visible {
+		outline: 2px solid var(--MI_THEME-focus);
 		outline-offset: 2px;
 	}
 

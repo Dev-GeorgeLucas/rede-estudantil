@@ -1,0 +1,5 @@
+# Copy to .config/pilot/environment and set private production values.
+IFEED_RELEASE=pilot-1
+IFEED_DOMAIN=ifeed.example.org
+ACME_EMAIL=contact@example.org
+POSTGRES_PASSWORD=REPLACE_WITH_RANDOM_PASSWORD

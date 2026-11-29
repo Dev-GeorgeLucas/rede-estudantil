@@ -61,6 +61,9 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 			if (ticket == null) {
 				throw new ApiError(meta.errors.noSuchCode);
 			}
+			// Institutional invitations are revoked through the administrator-only
+			// endpoint. Deleting one must never orphan a pending confirmation.
+			if (ticket.recipientEmail) throw new ApiError(meta.errors.accessDenied);
 
 			if (ticket.createdById !== me.id && !isModerator) {
 				throw new ApiError(meta.errors.accessDenied);

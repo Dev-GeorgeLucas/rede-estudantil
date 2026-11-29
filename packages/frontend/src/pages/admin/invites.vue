@@ -7,7 +7,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 <PageWithHeader :actions="headerActions" :tabs="headerTabs">
 	<div class="_spacer" style="--MI_SPACER-w: 800px;">
 		<div class="_gaps_m">
-			<MkFolder :expanded="false">
+			<MkButton v-if="$i?.isAdmin" type="routerLink" to="/admin/institutional-invites">{{ i18n.ts._institutionalSignup.title }}</MkButton>
+			<MkFolder v-if="!instance.institutionalSignupEnabled" :expanded="false">
 				<template #icon><i class="ti ti-plus"></i></template>
 				<template #label>{{ i18n.ts.createInviteCode }}</template>
 
@@ -47,6 +48,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import * as Misskey from 'misskey-js';
+import { $i } from '@/i.js';
+import { instance } from '@/instance.js';
 import { computed, markRaw, ref, useTemplateRef } from 'vue';
 import { i18n } from '@/i18n.js';
 import * as os from '@/os.js';

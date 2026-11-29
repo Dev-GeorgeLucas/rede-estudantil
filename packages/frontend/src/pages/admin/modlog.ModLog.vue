@@ -76,6 +76,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<span v-else-if="log.type === 'createSystemWebhook'">: {{ log.info.systemWebhookId }}</span>
 		<span v-else-if="log.type === 'updateSystemWebhook'">: {{ log.info.systemWebhookId }}</span>
 		<span v-else-if="log.type === 'resolveNoteReview'">: {{ log.info.caseId }}</span>
+		<span v-else-if="log.type === 'institutionalInvitation'">: {{ log.info.invitationId }} · {{ log.info.action === 'created' ? i18n.ts.create : i18n.ts._institutionalSignup.revoke }}</span>
 		<span v-else-if="log.type === 'deleteSystemWebhook'">: {{ log.info.systemWebhookId }}</span>
 		<span v-else-if="log.type === 'createAbuseReportNotificationRecipient'">: {{ log.info.recipient.name }}</span>
 		<span v-else-if="log.type === 'updateAbuseReportNotificationRecipient'">: {{ log.info.before.name }}</span>

@@ -10,7 +10,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 	</div>
 	<div class="_spacer" style="--MI_SPACER-min: 20px; --MI_SPACER-max: 32px;">
 		<form class="_gaps_m" autocomplete="new-password" @submit.prevent="onSubmit">
-			<MkInput v-if="instance.disableRegistration" v-model="invitationCode" type="text" :spellcheck="false" required data-testid="signup-invitation-code">
+			<MkInput v-if="invitationRequired" v-model="invitationCode" type="text" :spellcheck="false" required data-testid="signup-invitation-code">
 				<template #label>{{ i18n.ts.invitationCode }}</template>
 				<template #prefix><i class="ti ti-key"></i></template>
 			</MkInput>
@@ -29,7 +29,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 					<span v-else-if="usernameState === 'max-range'" style="color: var(--MI_THEME-error)"><i class="ti ti-alert-triangle ti-fw"></i> {{ i18n.ts.tooLong }}</span>
 				</template>
 			</MkInput>
-			<MkInput v-if="instance.emailRequiredForSignup" v-model="email" :debounce="true" type="email" :spellcheck="false" required data-testid="signup-email" @update:modelValue="onChangeEmail">
+			<MkInput v-if="emailRequired" v-model="email" :debounce="true" type="email" :spellcheck="false" required data-testid="signup-email" @change="onEmailInput" @update:modelValue="onChangeEmail">
 				<template #label>{{ i18n.ts.emailAddress }} <div v-tooltip:dialog="i18n.ts._signup.emailAddressInfo" class="_button _help"><i class="ti ti-help-circle"></i></div></template>
 				<template #prefix><i class="ti ti-mail"></i></template>
 				<template #caption>
@@ -79,7 +79,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onBeforeUnmount } from 'vue';
 import { toUnicode } from 'punycode.js';
 import * as Misskey from 'misskey-js';
 import * as config from '@@/js/config.js';
@@ -95,6 +95,7 @@ import { login } from '@/accounts.js';
 
 const props = withDefaults(defineProps<{
 	autoSet?: boolean;
+	initialInvitationCode?: string;
 }>(), {
 	autoSet: false,
 });
@@ -115,7 +116,9 @@ const testcaptcha = ref<Captcha | undefined>();
 const username = ref<string>('');
 const password = ref<string>('');
 const retypedPassword = ref<string>('');
-const invitationCode = ref<string>('');
+const invitationCode = ref<string>(props.initialInvitationCode ?? '');
+const invitationRequired = computed(() => instance.disableRegistration || props.initialInvitationCode != null);
+const emailRequired = computed(() => instance.emailRequiredForSignup || props.initialInvitationCode != null);
 const email = ref('');
 const usernameState = ref<null | 'wait' | 'ok' | 'unavailable' | 'error' | 'invalid-format' | 'min-range' | 'max-range'>(null);
 const emailState = ref<null | 'wait' | 'ok' | 'unavailable:used' | 'unavailable:format' | 'unavailable:disposable' | 'unavailable:banned' | 'unavailable:mx' | 'unavailable:smtp' | 'unavailable' | 'error'>(null);
@@ -130,6 +133,11 @@ const testcaptchaResponse = ref<string | null>(null);
 const usernameAbortController = ref<null | AbortController>(null);
 const emailAbortController = ref<null | AbortController>(null);
 
+onBeforeUnmount(() => {
+	usernameAbortController.value?.abort();
+	emailAbortController.value?.abort();
+});
+
 const shouldDisableSubmitting = computed((): boolean => {
 	return submitting.value ||
 		instance.enableHcaptcha && !hCaptchaResponse.value ||
@@ -137,8 +145,8 @@ const shouldDisableSubmitting = computed((): boolean => {
 		instance.enableRecaptcha && !reCaptchaResponse.value ||
 		instance.enableTurnstile && !turnstileResponse.value ||
 		instance.enableTestcaptcha && !testcaptchaResponse.value ||
-		instance.emailRequiredForSignup && emailState.value !== 'ok' ||
-		instance.disableRegistration && invitationCode.value === '' ||
+		emailRequired.value && emailState.value !== 'ok' ||
+		invitationRequired.value && invitationCode.value === '' ||
 		usernameState.value !== 'ok' ||
 		passwordRetypeState.value !== 'match';
 });
@@ -168,6 +176,8 @@ function getPasswordStrength(source: string): number {
 }
 
 function onChangeUsername(): void {
+	usernameAbortController.value?.abort();
+	usernameAbortController.value = null;
 	if (username.value === '') {
 		usernameState.value = null;
 		return;
@@ -186,38 +196,46 @@ function onChangeUsername(): void {
 		}
 	}
 
-	if (usernameAbortController.value != null) {
-		usernameAbortController.value.abort();
-	}
 	usernameState.value = 'wait';
-	usernameAbortController.value = new AbortController();
+	const controller = new AbortController();
+	const checkedUsername = username.value;
+	usernameAbortController.value = controller;
 
 	misskeyApi('username/available', {
-		username: username.value,
-	}, undefined, usernameAbortController.value.signal).then(result => {
+		username: checkedUsername,
+	}, undefined, controller.signal).then(result => {
+		if (controller.signal.aborted || username.value !== checkedUsername) return;
 		usernameState.value = result.available ? 'ok' : 'unavailable';
 	}).catch((err) => {
-		if (err.name !== 'AbortError') {
+		if (!controller.signal.aborted && err.name !== 'AbortError') {
 			usernameState.value = 'error';
 		}
 	});
 }
 
+function onEmailInput(): void {
+	// MkInput emits this before its debounced model update. Invalidate the old address immediately.
+	emailAbortController.value?.abort();
+	emailState.value = 'wait';
+}
+
 function onChangeEmail(): void {
+	emailAbortController.value?.abort();
+	emailAbortController.value = null;
 	if (email.value === '') {
 		emailState.value = null;
 		return;
 	}
 
-	if (emailAbortController.value != null) {
-		emailAbortController.value.abort();
-	}
 	emailState.value = 'wait';
-	emailAbortController.value = new AbortController();
+	const controller = new AbortController();
+	const checkedEmail = email.value;
+	emailAbortController.value = controller;
 
 	misskeyApi('email-address/available', {
-		emailAddress: email.value,
-	}, undefined, emailAbortController.value.signal).then(result => {
+		emailAddress: checkedEmail,
+	}, undefined, controller.signal).then(result => {
+		if (controller.signal.aborted || email.value !== checkedEmail) return;
 		emailState.value = result.available ? 'ok' :
 			result.reason === 'used' ? 'unavailable:used' :
 			result.reason === 'format' ? 'unavailable:format' :
@@ -227,13 +245,14 @@ function onChangeEmail(): void {
 			result.reason === 'smtp' ? 'unavailable:smtp' :
 			'unavailable';
 	}).catch((err) => {
-		if (err.name !== 'AbortError') {
+		if (!controller.signal.aborted && err.name !== 'AbortError') {
 			emailState.value = 'error';
 		}
 	});
 }
 
 function onChangePassword(): void {
+	onChangePasswordRetype();
 	if (password.value === '') {
 		passwordStrength.value = '';
 		return;
@@ -253,10 +272,10 @@ function onChangePasswordRetype(): void {
 }
 
 async function onSubmit(): Promise<void> {
-	if (submitting.value) return;
+	if (shouldDisableSubmitting.value) return;
 	submitting.value = true;
 
-	const signupPayload: Misskey.entities.SignupRequest = {
+	const signupPayload = {
 		username: username.value,
 		password: password.value,
 		emailAddress: email.value,
@@ -266,30 +285,30 @@ async function onSubmit(): Promise<void> {
 		'g-recaptcha-response': reCaptchaResponse.value,
 		'turnstile-response': turnstileResponse.value,
 		'testcaptcha-response': testcaptchaResponse.value,
-	};
+	} satisfies Misskey.entities.SignupRequest;
 
-	const res = await window.fetch(`${config.apiUrl}/signup`, {
-		method: 'POST',
-		headers: {
-			'Content-Type': 'application/json',
-		},
-		body: JSON.stringify(signupPayload),
-	}).catch(() => {
-		onSignupApiError();
-		return null;
-	});
-
-	if (res && res.ok) {
-		if (res.status === 204 || instance.emailRequiredForSignup) {
+	try {
+		const res = await window.fetch(`${config.apiUrl}/signup`, {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+			},
+			body: JSON.stringify(signupPayload),
+		});
+		if (!res.ok) {
+			const error = await res.json().catch(() => null);
+			onSignupApiError(error?.message);
+			return;
+		}
+		if (res.status === 204 || emailRequired.value) {
 			os.alert({
 				type: 'success',
 				title: i18n.ts._signup.almostThere,
-				text: i18n.tsx._signup.emailSent({ email: email.value }),
+				text: i18n.tsx._signup.emailSent({ email: signupPayload.emailAddress }),
 			});
 			emit('signupEmailPending');
 		} else {
 			const resJson = (await res.json()) as Misskey.entities.SignupResponse;
-			if (_DEV_) console.log(resJson);
 
 			emit('signup', resJson);
 
@@ -297,15 +316,14 @@ async function onSubmit(): Promise<void> {
 				await login(resJson.token);
 			}
 		}
-	} else {
+	} catch {
 		onSignupApiError();
+	} finally {
+		submitting.value = false;
 	}
-
-	submitting.value = false;
 }
 
-function onSignupApiError() {
-	submitting.value = false;
+function onSignupApiError(code?: string) {
 	hcaptcha.value?.reset?.();
 	mcaptcha.value?.reset?.();
 	recaptcha.value?.reset?.();
@@ -314,7 +332,9 @@ function onSignupApiError() {
 
 	os.alert({
 		type: 'error',
-		text: i18n.ts.somethingHappened,
+		text: code === 'INVALID_INSTITUTIONAL_INVITATION' ? i18n.ts._institutionalSignup.invitationUnavailable :
+			code === 'SIGNUP_EMAIL_FAILED' ? i18n.ts._institutionalSignup.confirmationFailed :
+			i18n.ts.somethingHappened,
 	});
 }
 </script>
