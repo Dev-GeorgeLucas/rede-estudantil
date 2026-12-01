@@ -95,21 +95,26 @@ export class SigninApiService {
 			return { error };
 		}
 
-		// not more than 1 attempt per second and not more than 10 attempts per hour
+		function rateLimited() {
+			reply.code(429);
+			return {
+				error: {
+					message: 'Too many failed attempts to sign in. Try again later.',
+					code: 'TOO_MANY_AUTHENTICATION_FAILURES',
+					id: '22d05606-fbcf-421a-a2db-b32610dcfd1b',
+				},
+			};
+		}
+
+		// A shared network needs room for the username and authentication steps of
+		// different people. Credential attempts have a separate account/IP limit below.
 		if (this.config.enableIpRateLimit) {
 			if (process.env.NODE_ENV === 'production' && (request.ip === '::1' || request.ip === '127.0.0.1')) {
 				this.logger.warn('Recieved signin request from localhost IP address for rate limiting in production environment. This is likely due to an improper trustProxy setting in the config file.');
 			}
-			const rateLimit = await this.rateLimiterService.limit({ key: 'signin', duration: 60 * 60 * 1000, max: 10, minInterval: 1000 }, getIpHash(request.ip));
+			const rateLimit = await this.rateLimiterService.limit({ key: 'signin-ip', duration: 60 * 60 * 1000, max: 600 }, getIpHash(request.ip));
 			if (rateLimit != null) {
-				reply.code(429);
-				return {
-					error: {
-						message: 'Too many failed attempts to sign in. Try again later.',
-						code: 'TOO_MANY_AUTHENTICATION_FAILURES',
-						id: '22d05606-fbcf-421a-a2db-b32610dcfd1b',
-					},
-				};
+				return rateLimited();
 			}
 		}
 
@@ -162,6 +167,16 @@ export class SigninApiService {
 		if (typeof password !== 'string') {
 			reply.code(400);
 			return;
+		}
+
+		if (this.config.enableIpRateLimit) {
+			// Do not charge the username-only step to this bucket, or it can block
+			// the immediately following password submission. Use the canonical ID
+			// so changing the username's case cannot bypass the limit.
+			const rateLimit = await this.rateLimiterService.limit({ key: 'signin-account', duration: 60 * 60 * 1000, max: 10, minInterval: 1000 }, `${getIpHash(request.ip)}:${user.id}`);
+			if (rateLimit != null) {
+				return rateLimited();
+			}
 		}
 
 		// Compare password
