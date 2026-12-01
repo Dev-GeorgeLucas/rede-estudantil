@@ -208,13 +208,57 @@ definePage(() => ({ title: 'IFEED', icon: null }));
 	.features { gap: 12px; article { padding: 24px 18px 0; } }
 }
 @media (max-width: 640px) {
-	.nav { display: grid; grid-template-columns: 1fr auto; padding-top: 18px; gap: 8px 16px; nav { grid-column: 1 / -1; grid-row: 2; justify-content: center; gap: 28px; } > a:last-child, > button { grid-column: 1 / -1; grid-row: 3; justify-self: center; } }
-	.hero { padding-top: 60px; padding-bottom: 45px; } .lead { font-size: 15px; } .app { grid-template-columns: minmax(0,1fr); min-height: 0; } .appNav { display: none; }
-	.intro, .join, .faq { grid-template-columns: 1fr; gap: 25px; padding-top: 85px; }
-	.features { grid-template-columns: 1fr; article { padding: 28px 25px 0; } p { min-height: 0; } }
-	.mobile { grid-template-columns: 1fr; gap: 0; padding: 40px 25px 0; > div:last-child { order: -1; padding-bottom: 30px; } }
-	.phone { margin-bottom: -40px; }
-	.join { padding-bottom: 65px; } .closing { padding-block: 85px; }
+	.nav, .intro, .features, .join, .mobile, .faq, .footer { width: calc(100% - 40px); }
+	.nav {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		min-height: 0;
+		padding-top: 12px;
+		gap: 8px 16px;
+		> .brand { grid-column: 1; grid-row: 1; min-height: 44px; font-size: 26px; img { width: 24px; height: 24px; } }
+		> .button { grid-column: 2; grid-row: 1; padding-inline: 16px; font-size: 13px; }
+		nav {
+			grid-column: 1 / -1;
+			grid-row: 2;
+			justify-content: space-between;
+			gap: 12px;
+			border-top: 1px solid var(--landing-line);
+			font-size: 13px;
+			a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding-block: 8px; }
+		}
+	}
+	.hero {
+		padding: 32px 20px;
+		text-align: left;
+		h1 { font-size: clamp(32px, 9vw, 42px); line-height: 1.08; margin: 14px 0 18px; text-wrap: balance; }
+	}
+	.lead { font-size: 15px; br { display: none; } }
+	.actions {
+		justify-content: flex-start;
+		margin-top: 24px;
+		.button { flex: 1 1 auto; padding-inline: 14px; font-size: 13px; }
+		> :only-child { flex: 0 1 auto; min-width: 176px; }
+	}
+	.preview { width: calc(100% - 24px); figcaption { padding-inline: 12px; } }
+	.app { grid-template-columns: minmax(0, 1fr); min-height: 0; border-radius: 12px; }
+	.appNav { display: none; }
+	.appFeed { border-inline: 0; }
+	.tabs { padding: 16px 12px; font-size: 12px; }
+	.compose { padding: 14px; gap: 10px; }
+	.post { padding: 16px 14px; gap: 10px; p { font-size: 13px; line-height: 1.55; } }
+	.author { font-size: 12px; gap: 2px 6px; span { font-size: 11px; } }
+	.postActions { margin-top: 14px; }
+	.postPhoto { height: clamp(116px, 40vw, 180px); }
+	.intro, .join, .faq { grid-template-columns: 1fr; gap: 24px; padding-top: 64px; }
+	.features { grid-template-columns: 1fr; padding-top: 32px; article { padding: 24px 20px 0; } p { min-height: 0; } }
+	.mobile { grid-template-columns: 1fr; gap: 0; padding: 32px 20px 0; > div:last-child { order: -1; padding-bottom: 30px; } }
+	.phone { max-width: 100%; margin-bottom: -40px; }
+	.join { padding-bottom: 48px; }
+	.closing { padding-block: 64px; }
+	.footer { nav { flex-wrap: wrap; gap: 8px 24px; a { display: inline-flex; align-items: center; min-height: 44px; } } }
+}
+@media (max-width: 360px) {
+	.actions { display: grid; grid-template-columns: minmax(0, 1fr); > :only-child { justify-self: start; } }
 }
 @media (prefers-reduced-motion: reduce) { .page { scroll-behavior: auto; } }
 </style>

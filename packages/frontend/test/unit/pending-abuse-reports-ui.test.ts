@@ -13,6 +13,7 @@ import MobileFooter from '@/ui/_common_/mobile-footer-menu.vue';
 import { usePendingAbuseReports } from '@/composables/use-pending-abuse-reports.js';
 import { globalEvents } from '@/events.js';
 import { i18n } from '@/i18n.js';
+import { useRouter } from '@/router.js';
 
 const session = vi.hoisted(() => ({ user: null as null | { id: string; token: string; isModerator?: boolean; isAdmin?: boolean } }));
 const mocks = vi.hoisted(() => ({ api: vi.fn(), useStream: vi.fn() }));
@@ -20,7 +21,15 @@ vi.mock('@/i.js', () => ({ get $i() { return session.user; } }));
 vi.mock('@/stream.js', () => ({ useStream: mocks.useStream }));
 vi.mock('@/utility/misskey-api.js', () => ({ misskeyApi: mocks.api }));
 vi.mock('@/navbar.js', () => ({ navbarItemDef: {} }));
-vi.mock('@/router.js', async () => ({ mainRouter: { currentRoute: (await import('vue')).ref({ path: '/feed' }), push: vi.fn() } }));
+vi.mock('@/router.js', async () => {
+	const { ref } = await import('vue');
+	const router = {
+		currentRoute: ref({ path: '/feed' }),
+		currentRef: ref({ _parsedRoute: { fullPath: '/feed', hash: null as string | null } }),
+		push: vi.fn(),
+	};
+	return { mainRouter: router, useRouter: () => router };
+});
 vi.mock('@/pages/admin/note-reviews.queue.vue', () => ({ default: { template: '<p>private-rule-terms</p>' } }));
 vi.mock('@/os.js', () => ({ post: vi.fn() }));
 
@@ -48,6 +57,38 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.clearAllTimers(); vi.useRealTimers(); vi.clearAllMocks(); });
 
 describe('shared moderation indicator', () => {
+	test.each([{ compact: false }, { compact: true }, { compact: true, horizontal: true }])('only the current administrative destination is selected: %j', async props => {
+		mocks.api.mockResolvedValue([{ id: 'pending' }]);
+		const view = render(AdminAccess, {
+			props: { ...props, activeClass: 'selected' },
+			global,
+			slots: { default: ({ panelActive }: { panelActive: boolean }) => h('a', {
+				href: '/admin', class: panelActive ? 'selected' : undefined,
+				'aria-current': panelActive ? 'page' : undefined,
+			}, 'Panel') },
+		});
+		await vi.advanceTimersByTimeAsync(0);
+		const router = useRouter();
+		for (const [fullPath, destination] of [
+			['/admin', '/admin'],
+			['/admin/users', '/admin'],
+			['/admin/abuses', '/admin/abuses'],
+			['/admin/abuses#rules', '/admin/abuses#rules'],
+			['/admin/abuses?state=resolved#rules', '/admin/abuses#rules'],
+			['/admin/abuses#human', '/admin/abuses'],
+			['/admin/abuses', '/admin/abuses'],
+			['/feed', null],
+			['/administrator', null],
+		] as const) {
+			router.currentRef.value = { _parsedRoute: { fullPath, hash: fullPath.split('#')[1] ?? null } } as typeof router.currentRef.value;
+			await nextTick();
+			const selected = view.container.querySelectorAll('a[aria-current="page"]');
+			expect(selected).toHaveLength(destination ? 1 : 0);
+			expect(view.container.querySelectorAll('a.selected')).toHaveLength(destination ? 1 : 0);
+			if (destination) expect(selected[0].getAttribute('href')).toBe(destination);
+		}
+	});
+
 	test.each(['visitor', 'user', 'moderator', 'admin'])('%s only starts authorized monitoring', async role => {
 		session.user = role === 'visitor' ? null : { id: role, token: 'fake-token', isModerator: role === 'moderator', isAdmin: role === 'admin' };
 		mocks.api.mockImplementation(async endpoint => endpoint === 'admin/abuse-user-reports' ? [{ id: 'private-report', comment: 'must not appear', reporterId: 'private-reporter' }] : []);
