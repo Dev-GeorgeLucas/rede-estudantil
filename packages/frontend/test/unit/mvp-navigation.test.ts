@@ -28,7 +28,10 @@ vi.mock('@/stream.js', () => ({ useStream: () => ({ on: vi.fn(), off: vi.fn(), u
 vi.mock('@/utility/misskey-api.js', () => ({ misskeyApi: vi.fn(async () => []) }));
 vi.mock('@/os.js', () => ({ ...actions, __v_isRef: false }));
 vi.mock('@/instance.js', () => ({ instance: { name: 'School', federation: 'all' } }));
-vi.mock('@/router.js', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('@/router.js', async () => {
+	const { ref } = await import('vue');
+	return { useRouter: () => ({ push: vi.fn(), currentRef: ref({ _parsedRoute: { fullPath: '/feed', hash: null } }) }) };
+});
 vi.mock('@/accounts.js', () => ({ getAccountMenu: vi.fn() }));
 vi.mock('@/utility/clear-cache.js', () => ({ clearCache: vi.fn() }));
 vi.mock('@/utility/lookup.js', () => ({ lookup: vi.fn() }));

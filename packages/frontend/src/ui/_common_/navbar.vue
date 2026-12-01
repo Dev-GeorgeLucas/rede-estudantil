@@ -42,8 +42,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</component>
 			</template>
 			<div :class="$style.divider"></div>
-			<XAdminAccess v-if="$i != null && ($i.isAdmin || $i.isModerator)" :compact="iconOnly" :itemClass="$style.item" :iconClass="$style.itemIcon" :textClass="$style.itemText" :activeClass="$style.active">
-				<MkA v-tooltip.noDelay.right="i18n.ts.controlPanel" :class="$style.item" :activeClass="$style.active" to="/admin" :aria-label="i18n.ts.controlPanel">
+			<XAdminAccess v-if="$i != null && ($i.isAdmin || $i.isModerator)" v-slot="{ panelActive }" :compact="iconOnly" :itemClass="$style.item" :iconClass="$style.itemIcon" :textClass="$style.itemText" :activeClass="$style.active">
+				<MkA v-tooltip.noDelay.right="i18n.ts.controlPanel" :class="[$style.item, { [$style.active]: panelActive }]" :aria-current="panelActive ? 'page' : undefined" to="/admin" :aria-label="i18n.ts.controlPanel">
 					<i :class="$style.itemIcon" class="ti ti-dashboard ti-fw" style="view-transition-name: navbar-controlPanel;"></i><span :class="$style.itemText">{{ i18n.ts.controlPanel }}</span>
 				</MkA>
 			</XAdminAccess>

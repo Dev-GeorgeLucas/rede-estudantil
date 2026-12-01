@@ -83,7 +83,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<button v-if="conversation" ref="accountMenuEl" v-click-anime v-tooltip="i18n.ts.account" :aria-label="i18n.ts.account" class="_button" :class="$style.replyAvatar" @click="openAccountMenu">
 			<img :class="$style.avatar" :src="(postAccount ?? $i).avatarUrl" alt=""/>
 		</button>
-		<textarea ref="textareaEl" v-model="text" :class="[$style.text]" :disabled="posting || posted" :readonly="textAreaReadOnly" :placeholder="placeholder" data-testid="post-form-text" @keydown="onKeydown" @keyup="onKeyup" @paste="onPaste" @compositionupdate="onCompositionUpdate" @compositionend="onCompositionEnd"></textarea>
+		<textarea ref="textareaEl" v-model="text" :class="[$style.text]" :disabled="posting || posted" :readonly="textAreaReadOnly" :placeholder="placeholder" :aria-label="placeholder" data-testid="post-form-text" @keydown="onKeydown" @keyup="onKeyup" @paste="onPaste" @compositionupdate="onCompositionUpdate" @compositionend="onCompositionEnd"></textarea>
 		<div v-if="maxTextLength - textLength < 100" :class="['_acrylic', $style.textCount, { [$style.textOver]: textLength > maxTextLength }]">{{ maxTextLength - textLength }}</div>
 	</div>
 	<input v-show="withHashtags" ref="hashtagsInputEl" v-model="hashtags" :class="$style.hashtags" :placeholder="i18n.ts.hashtags" list="hashtags">
@@ -100,18 +100,19 @@ SPDX-License-Identifier: AGPL-3.0-only
 	</div>
 	<footer ref="footerEl" :class="$style.footer">
 		<div :class="$style.footerLeft">
-			<button v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.upload + ')'" class="_button" :class="$style.footerButton" @click="chooseFileFromPc"><i class="ti ti-photo-plus"></i></button>
-			<button v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.fromDrive + ')'" class="_button" :class="$style.footerButton" @click="chooseFileFromDrive"><i class="ti ti-cloud-download"></i></button>
-			<button v-tooltip="i18n.ts.poll" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: poll }]" @click="togglePoll"><i class="ti ti-chart-arrows"></i></button>
-			<button v-tooltip="i18n.ts.useCw" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: useCw }]" @click="useCw = !useCw"><i class="ti ti-eye-off"></i></button>
-			<button v-tooltip="i18n.ts.hashtags" class="_button" :class="[$style.footerButton, { [$style.footerButtonActive]: withHashtags }]" @click="withHashtags = !withHashtags"><i class="ti ti-hash"></i></button>
-			<button v-tooltip="i18n.ts.mention" class="_button" :class="$style.footerButton" @click="insertMention"><i class="ti ti-at"></i></button>
-			<button v-if="showAddMfmFunction" v-tooltip="i18n.ts.addMfmFunction" :class="['_button', $style.footerButton]" @click="insertMfmFunction"><i class="ti ti-palette"></i></button>
-			<button v-if="postFormActions.length > 0" v-tooltip="i18n.ts.plugins" class="_button" :class="$style.footerButton" @click="showActions"><i class="ti ti-plug"></i></button>
+			<button v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.upload + ')'" :aria-label="i18n.ts.attachFile + ' (' + i18n.ts.upload + ')'" class="_button" :class="$style.footerButton" @click="chooseFileFromPc"><i class="ti ti-photo-plus"></i></button>
+			<button v-tooltip="i18n.ts.attachFile + ' (' + i18n.ts.fromDrive + ')'" :aria-label="i18n.ts.attachFile + ' (' + i18n.ts.fromDrive + ')'" class="_button" :class="[$style.footerButton, $style.secondaryTool]" @click="chooseFileFromDrive"><i class="ti ti-cloud-download"></i></button>
+			<button v-tooltip="i18n.ts.poll" :aria-label="i18n.ts.poll" class="_button" :class="[$style.footerButton, $style.secondaryTool, { [$style.footerButtonActive]: poll }]" @click="togglePoll"><i class="ti ti-chart-arrows"></i></button>
+			<button v-tooltip="i18n.ts.useCw" :aria-label="i18n.ts.useCw" class="_button" :class="[$style.footerButton, $style.secondaryTool, { [$style.footerButtonActive]: useCw }]" @click="useCw = !useCw"><i class="ti ti-eye-off"></i></button>
+			<button v-tooltip="i18n.ts.hashtags" :aria-label="i18n.ts.hashtags" class="_button" :class="[$style.footerButton, $style.secondaryTool, { [$style.footerButtonActive]: withHashtags }]" @click="withHashtags = !withHashtags"><i class="ti ti-hash"></i></button>
+			<button v-tooltip="i18n.ts.mention" :aria-label="i18n.ts.mention" class="_button" :class="[$style.footerButton, $style.secondaryTool]" @click="insertMention"><i class="ti ti-at"></i></button>
+			<button v-if="showAddMfmFunction" v-tooltip="i18n.ts.addMfmFunction" :aria-label="i18n.ts.addMfmFunction" :class="['_button', $style.footerButton, $style.secondaryTool]" @click="insertMfmFunction"><i class="ti ti-palette"></i></button>
+			<button v-if="postFormActions.length > 0" v-tooltip="i18n.ts.plugins" :aria-label="i18n.ts.plugins" class="_button" :class="[$style.footerButton, $style.secondaryTool]" @click="showActions"><i class="ti ti-plug"></i></button>
 		</div>
 		<div :class="$style.footerRight">
-			<button v-tooltip="i18n.ts.emoji" :class="['_button', $style.footerButton]" @click="insertEmoji"><i class="ti ti-mood-happy"></i></button>
+			<button v-tooltip="i18n.ts.emoji" :aria-label="i18n.ts.emoji" :class="['_button', $style.footerButton]" @click="insertEmoji"><i class="ti ti-mood-happy"></i></button>
 		</div>
+		<button v-if="conversation" v-tooltip="i18n.ts.tools" :aria-label="i18n.ts.tools" aria-haspopup="menu" class="_button" :class="[$style.footerButton, $style.compactTools, { [$style.footerButtonActive]: poll || useCw || withHashtags }]" @click="showReplyTools"><i class="ti ti-plus"></i></button>
 	</footer>
 	<datalist id="hashtags">
 		<option v-for="hashtag in recentHashtags" :key="hashtag" :value="hashtag"></option>
@@ -615,6 +616,43 @@ async function toggleReactionAcceptance() {
 }
 
 //#region その他の設定メニューpopup
+// The compact reply toolbar delegates to the same actions as the full composer.
+function showReplyTools(ev: PointerEvent) {
+	const anchor = ev.currentTarget ?? ev.target;
+	os.popupMenu([{
+		icon: 'ti ti-cloud-download',
+		text: i18n.ts.attachFile + ' (' + i18n.ts.fromDrive + ')',
+		action: chooseFileFromDrive,
+	}, {
+		icon: 'ti ti-chart-arrows',
+		text: i18n.ts.poll,
+		indicate: poll.value != null,
+		action: togglePoll,
+	}, {
+		type: 'switch',
+		icon: 'ti ti-eye-off',
+		text: i18n.ts.useCw,
+		ref: useCw,
+	}, {
+		type: 'switch',
+		icon: 'ti ti-hash',
+		text: i18n.ts.hashtags,
+		ref: withHashtags,
+	}, {
+		icon: 'ti ti-at',
+		text: i18n.ts.mention,
+		action: insertMention,
+	}, ...(showAddMfmFunction.value ? [{
+		icon: 'ti ti-palette',
+		text: i18n.ts.addMfmFunction,
+		action: (event: PointerEvent) => insertMfmFunction(event, anchor),
+	}] : []), ...(postFormActions.length > 0 ? [{
+		icon: 'ti ti-plug',
+		text: i18n.ts.plugins,
+		action: (event: PointerEvent) => showActions(event, anchor),
+	}] : [])] satisfies MenuItem[], ev.currentTarget ?? ev.target);
+}
+
 function showOtherSettings() {
 	let reactionAcceptanceIcon = 'ti ti-icons';
 	let reactionAcceptanceCaption = '';
@@ -1212,12 +1250,12 @@ async function insertEmoji(ev: PointerEvent) {
 	);
 }
 
-async function insertMfmFunction(ev: PointerEvent) {
+async function insertMfmFunction(ev: PointerEvent, anchor = ev.currentTarget ?? ev.target) {
 	if (textareaEl.value == null) return;
 	let pos = textareaEl.value.selectionStart ?? 0;
 	let posEnd = textareaEl.value.selectionEnd ?? text.value.length;
 	mfmFunctionPicker(
-		ev.currentTarget ?? ev.target,
+		anchor,
 		(tag) => {
 			if (pos === posEnd) {
 				text.value = `${text.value.substring(0, pos)}$[${tag} ]${text.value.substring(pos)}`;
@@ -1240,7 +1278,7 @@ async function insertMfmFunction(ev: PointerEvent) {
 	);
 }
 
-function showActions(ev: PointerEvent) {
+function showActions(ev: PointerEvent, anchor = ev.currentTarget ?? ev.target) {
 	os.popupMenu(postFormActions.map(action => ({
 		text: action.title,
 		action: () => {
@@ -1253,7 +1291,7 @@ function showActions(ev: PointerEvent) {
 				if (key === 'cw') { useCw.value = value !== null; cw.value = value; }
 			});
 		},
-	})), ev.currentTarget ?? ev.target);
+	})), anchor);
 }
 
 const postAccount = ref<Misskey.entities.UserDetailed | null>(null);
@@ -1876,11 +1914,46 @@ html[data-color-scheme=light] .preview {
 	}
 }
 
+.compactTools {
+	display: none;
+}
+
 .previewButtonActive {
 	color: var(--MI_THEME-accent);
 }
 
 @container (max-width: 500px) {
+	.conversation {
+		.text { min-height: 56px; }
+		.footer {
+			padding: 8px 16px 12px;
+			gap: 4px;
+		}
+		.footerLeft, .footerRight {
+			display: flex;
+			flex: none;
+			min-width: 0;
+			margin: 0;
+		}
+		.footerButton {
+			width: 44px;
+			height: 44px;
+			&:focus-visible {
+				outline: 2px solid var(--MI_THEME-accent);
+				outline-offset: -2px;
+			}
+		}
+		.secondaryTool { display: none; }
+		.compactTools { display: inline-block; }
+		.headerRight {
+			flex-basis: 100%;
+			flex-wrap: nowrap;
+			margin: 0;
+			.headerRightItem { min-width: 44px; min-height: 44px; }
+			.submit { margin: 0 0 0 auto; min-height: 44px; }
+		}
+	}
+
 	.headerRight {
 		font-size: .9em;
 	}
